@@ -38,6 +38,11 @@ html{overflow-x:hidden}
 .tot b{display:block;font-size:17px;color:var(--brand);margin-top:2px}
 .gedit{padding:8px 12px 4px;text-align:left;border-bottom:1px solid var(--line)}
 .sheet-foot{padding:8px 0 2px}
+.sheet-wrap.center{align-items:center}
+.dialog{width:100%;max-width:340px;background:#fff;border-radius:20px;padding:18px 16px 14px;margin:0 14px;box-shadow:0 18px 40px rgba(30,12,26,.28)}
+.dialog h3{margin:0 0 8px;font-size:17px}
+.dialog .dtext{margin:0 0 12px;font-size:14.5px;line-height:1.6;color:var(--ink)}
+.btn.danger{background:linear-gradient(135deg,#c62f22,#a51c12);color:#fff;box-shadow:0 8px 18px rgba(165,28,18,.22)}
 header{
   position:sticky;top:0;z-index:20;
   background:linear-gradient(160deg,#4b2340,#5e3153 75%,#7a4a6b);
@@ -170,9 +175,10 @@ const commOf = t => Math.round(t.n * t.s * t.r) / 100;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const newSalt = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
-let DB = { accounts: [], products: SEED.slice(), txs: [], session: '', gh: { token: '', user: 'devolperomar', repo: 'commissions-data', path: 'commission-data.json' } };
-let UI = { open: [], tab: 'moves', view: 'list', fProd: '', fClient: '', fDay: '', fMonth: '', mode: 'month', day: today(), month: thisMonth(), from: thisMonth() + '-01', to: today(), viewUser: '', msg: '', auth: '' };
+let DB = { accounts: [], products: SEED.slice(), txs: [], session: '', gh: { token: '', user: '', repo: 'commission-data', path: 'commission-data.json' } };
+let UI = { open: [], tab: 'moves', view: 'list', fProd: '', fClient: '', fDay: '', fMonth: '', mode: 'month', day: today(), month: thisMonth(), from: thisMonth() + '-01', to: today(), viewUser: '', msg: '', auth: '', cloud: false };
 let FORM = null;
+let DIALOG = null;
 
 function load() {
   try {
@@ -206,7 +212,7 @@ async function hashPass(p, salt) {
 }
 function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); }
 
-/* ===== GitHub sync (optional) ===== */
+/* ===== optional cloud copy ===== */
 let pushTimer = null, pushed = '';
 const ghHeaders = () => ({ Authorization: 'Bearer ' + DB.gh.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' });
 const ghApi = () => 'https://api.github.com/repos/' + DB.gh.user + '/' + DB.gh.repo + '/contents/' + (DB.gh.path || 'commission-data.json');
@@ -227,29 +233,29 @@ async function pushGitHub() {
       const repo = await fetch('https://api.github.com/repos/' + DB.gh.user + '/' + DB.gh.repo, { headers: ghHeaders() });
       if (repo.status === 404) {
         const c = await fetch('https://api.github.com/user/repos', { method: 'POST', headers: ghHeaders(), body: JSON.stringify({ name: DB.gh.repo, private: true, description: 'بيانات عمولاتي' }) });
-        if (!c.ok && c.status !== 422) throw new Error('الريبو: ' + c.status);
+        if (!c.ok && c.status !== 422) throw new Error('المساحة: ' + c.status);
       }
       res = await fetch(ghApi(), { headers: ghHeaders() });
     }
     if (res.ok) { const cur = await res.json(); sha = cur.sha || ''; }
-    else if (res.status === 401 || res.status === 403) throw new Error('التوكن مرفوض (' + res.status + ')');
+    else if (res.status === 401 || res.status === 403) throw new Error('المفتاح مرفوض (' + res.status + ')');
     else if (res.status !== 404) throw new Error('القراءة: ' + res.status);
     const body = { message: 'تحديث العمولات ' + new Date().toISOString().slice(0, 16), content: b64(payload()) };
     if (sha) body.sha = sha;
     const put = await fetch(ghApi(), { method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
     if (!put.ok) throw new Error('الرفع: ' + put.status);
     pushed = payload();
-    UI.syncMsg = 'محفوظ على GitHub · ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    UI.syncMsg = 'محفوظ على السحابة · ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
     UI.syncMsg = 'فشل الرفع: ' + e.message + ' — البيانات محفوظة على الجهاز';
   }
   if (UI.tab === 'settings') render();
 }
 async function pullGitHub() {
-  if (!DB.gh.token) { toast('محتاج توكن GitHub'); return; }
+  if (!DB.gh.token) { toast('محتاج مفتاح الحساب'); return; }
   try {
     const res = await fetch(ghApi(), { headers: ghHeaders() });
-    if (res.status === 404) { toast('مفيش نسخة على GitHub لسه'); return; }
+    if (res.status === 404) { toast('مفيش نسخة على السحابة لسه'); return; }
     if (!res.ok) throw new Error(String(res.status));
     const cur = await res.json();
     const d = JSON.parse(unb64(cur.content));
@@ -321,7 +327,7 @@ function render() {
   else if (UI.tab === 'settings') body = viewSettings();
   host.innerHTML = header(money(monthComm) + ' ج.م') +
     '<main>' + switcher() + '<div class="chips">' + tabs().map(t => '<button class="' + (UI.tab === t.k ? 'on' : '') + '" onclick="setTab(\'' + t.k + '\')">' + t.n + '</button>').join('') + '</div>' + body + '</main>' + nav();
-  document.getElementById('sheet').innerHTML = FORM ? formSheet() : '';
+  document.getElementById('sheet').innerHTML = (FORM ? formSheet() : '') + (DIALOG ? dialogSheet() : '');
 }
 function tabs() {
   const t = [{ k: 'moves', n: 'الحركات' }, { k: 'summary', n: 'الملخص' }, { k: 'account', n: 'حسابي' }];
@@ -476,15 +482,19 @@ function viewSettings() {
     '<input type="file" id="restoreFile" accept="application/json,.json" class="hidden" onchange="restoreFile(this)">' +
     '<p class="note">الملف بيتنزل على تليفونك. احتفظ بيه على جيميل درايف.</p></div>';
 
-  h += '<div class="sec-title"><h2>المزامنة مع GitHub (اختياري)</h2></div><div class="card pad">' +
-    '<p class="note" style="margin-top:0">لو حطيت توكن GitHub، كل تعديل بيترفع لوحده على ريبو خاص في حسابك، وبكده تقدر ترجع بياناتك على أي تليفون.</p>' +
-    '<div class="grid2"><div class="field"><label>اسم المستخدم</label><input id="ghUser" dir="ltr" value="' + esc(DB.gh.user || '') + '"></div>' +
-    '<div class="field"><label>الريبو</label><input id="ghRepo" dir="ltr" value="' + esc(DB.gh.repo || '') + '"></div></div>' +
-    '<div class="field"><label>الملف</label><input id="ghPath" dir="ltr" value="' + esc(DB.gh.path || 'commission-data.json') + '"></div>' +
-    '<div class="field"><label>التوكن</label><input id="ghToken" type="password" dir="ltr" value="' + esc(DB.gh.token || '') + '"></div>' +
-    '<div class="btn-row"><button class="btn primary" onclick="saveGh()">حفظ ورفع الآن</button>' +
-    '<button class="btn ghost" onclick="pullGitHub()">تحميل من GitHub</button></div>' +
-    '<p class="note">' + (DB.gh.token ? (UI.syncMsg || 'المزامنة شغالة') : 'المزامنة مقفولة. التطبيق شغال عادي من غيرها.') + '</p></div>';
+  if (!UI.cloud) {
+    h += '<p class="note" style="text-align:center;margin:20px 0 6px"><button class="link" onclick="setCloud(true)">نسخة على السحابة (اختياري)</button></p>';
+  } else {
+    h += '<div class="sec-title"><h2>نسخة على السحابة (اختياري)</h2><span class="hint"><button class="link" onclick="setCloud(false)">إخفاء</button></span></div><div class="card pad">' +
+      '<p class="note" style="margin-top:0">لو حطيت مفتاح الحساب، كل تعديل بيترفع لوحده على نسخة خاصة في حسابك، وبكده تقدر ترجع بياناتك على أي تليفون.</p>' +
+      '<div class="grid2"><div class="field"><label>الحساب</label><input id="ghUser" dir="ltr" value="' + esc(DB.gh.user || '') + '"></div>' +
+      '<div class="field"><label>المساحة</label><input id="ghRepo" dir="ltr" value="' + esc(DB.gh.repo || '') + '"></div></div>' +
+      '<div class="field"><label>الملف</label><input id="ghPath" dir="ltr" value="' + esc(DB.gh.path || 'commission-data.json') + '"></div>' +
+      '<div class="field"><label>المفتاح</label><input id="ghToken" type="password" dir="ltr" value="' + esc(DB.gh.token || '') + '"></div>' +
+      '<div class="btn-row"><button class="btn primary" onclick="saveGh()">حفظ ورفع الآن</button>' +
+      '<button class="btn ghost" onclick="pullGitHub()">تحميل من السحابة</button></div>' +
+      '<p class="note">' + (DB.gh.token ? (UI.syncMsg || 'الرفع شغال') : 'الرفع مقفول. التطبيق شغال عادي من غيره.') + '</p></div>';
+  }
   return h;
 }
 
@@ -510,6 +520,24 @@ function viewAuth() {
   if (UI.auth) h += '<p class="note" style="color:#b42318">' + esc(UI.auth) + '</p>';
   h += '</div><p class="note" style="text-align:center">الحسابات بتفصل بيانات كل واحد على الجهاز ده، ومش حماية سيرفر.</p></main>';
   return h;
+}
+
+/* ===== in-app dialog (no browser popups) ===== */
+function askDialog(text, onYes, opts) {
+  DIALOG = Object.assign({ text: text, onYes: onYes, title: 'تأكيد', ok: 'تمام', danger: false }, opts || {});
+  render();
+}
+function dialogYes() { const d = DIALOG; DIALOG = null; render(); if (d && d.onYes) d.onYes(); }
+function dialogNo() { DIALOG = null; render(); }
+function dialogSheet() {
+  const d = DIALOG;
+  return '<div class="sheet-wrap center" onclick="if(event.target===this)dialogNo()"><div class="dialog">' +
+    '<h3>' + esc(d.title) + '</h3>' +
+    '<p class="dtext">' + esc(d.text) + '</p>' +
+    '<div class="btn-row" style="margin-top:4px">' +
+    '<button class="btn ' + (d.danger ? 'danger' : 'primary') + '" onclick="dialogYes()">' + esc(d.ok) + '</button>' +
+    '<button class="btn ghost" onclick="dialogNo()">إلغاء</button>' +
+    '</div></div></div>';
 }
 
 /* ===== form sheet ===== */
@@ -584,6 +612,7 @@ function recalc() {
 }
 
 /* ===== actions ===== */
+function setCloud(v) { UI.cloud = v; render(); }
 function setTab(t) { UI.tab = t; UI.msg = ''; render(); window.scrollTo(0, 0); }
 function setView(v) { UI.view = v; render(); }
 function setViewUser(id) { UI.viewUser = id; render(); }
@@ -646,8 +675,10 @@ function saveForm() {
   toast(rows.length > 1 ? 'اتحفظت الحركة (' + rows.length + ' أصناف) ✓' : 'اتحفظت ✓');
 }
 function delTx(id) {
-  if (!confirm('تحذف الحركة دي؟')) return;
-  DB.txs = DB.txs.filter(t => t.i !== id); save(); render(); toast('اتحذفت');
+  askDialog('هيتم حذف الحركة نهائي. تكمل؟', () => {
+    DB.txs = DB.txs.filter(t => t.i !== id); save(); render(); toast('اتحذفت');
+  }, { title: 'حذف حركة', ok: 'احذف', danger: true });
+  return;
 }
 
 function setupAdmin() {
@@ -693,11 +724,14 @@ function addAccount() {
 }
 function delAccount(id) {
   const a = DB.accounts.find(x => x.id === id);
-  if (!a || !confirm('تحذف حساب ' + a.name + ' وكل حركاته؟')) return;
-  DB.accounts = DB.accounts.filter(x => x.id !== id);
-  DB.txs = DB.txs.filter(t => t.u !== id);
-  if (UI.viewUser === id) UI.viewUser = '';
-  save(); render(); toast('اتحذف');
+  if (!a) return;
+  askDialog('هيتم حذف حساب ' + a.name + ' وكل حركاته نهائي. تكمل؟', () => {
+    DB.accounts = DB.accounts.filter(x => x.id !== id);
+    DB.txs = DB.txs.filter(t => t.u !== id);
+    if (UI.viewUser === id) UI.viewUser = '';
+    save(); render(); toast('اتحذف');
+  }, { title: 'حذف حساب', ok: 'احذف', danger: true });
+  return;
 }
 function resetPass(id) {
   const el = document.getElementById('rp_' + id);
@@ -709,11 +743,11 @@ function resetPass(id) {
 function addProduct() { DB.products = DB.products.concat([{ id: uid(), name: 'صنف جديد', rate: 1 }]); save(); render(); }
 function renameProd(id, v) { DB.products = DB.products.map(p => p.id === id ? Object.assign({}, p, { name: v.trim() || p.name }) : p); DB.txs = DB.txs.map(t => t.pid === id ? t : t); save(); toast('اتحفظ'); }
 function setRate(id, v) { const r = Number(v); if (!(r >= 0)) return; DB.products = DB.products.map(p => p.id === id ? Object.assign({}, p, { rate: r }) : p); save(); toast('النسبة اتحفظت'); }
-function delProduct(id) { if (!confirm('تحذف الصنف؟ الحركات القديمة هتفضل زي ما هي.')) return; DB.products = DB.products.filter(p => p.id !== id); save(); render(); }
+function delProduct(id) { askDialog('هيتم حذف الصنف من القائمة. الحركات القديمة هتفضل زي ما هي.', () => { DB.products = DB.products.filter(p => p.id !== id); save(); render(); toast('اتحذف الصنف'); }, { title: 'حذف صنف', ok: 'احذف', danger: true }); }
 function saveGh() {
   DB.gh = { user: document.getElementById('ghUser').value.trim(), repo: document.getElementById('ghRepo').value.trim(), path: document.getElementById('ghPath').value.trim() || 'commission-data.json', token: document.getElementById('ghToken').value.trim() };
   save(); render();
-  if (DB.gh.token) { toast('بيتم الرفع…'); pushGitHub(); } else { toast('المزامنة مقفولة'); }
+  if (DB.gh.token) { toast('بيتم الرفع…'); pushGitHub(); } else { toast('الرفع مقفول'); }
 }
 function downloadBackup() {
   const blob = new Blob([payload()], { type: 'application/json' });
@@ -738,11 +772,12 @@ function restoreFile(input) {
     try {
       const d = JSON.parse(rd.result);
       if (!Array.isArray(d.txs) || !Array.isArray(d.products)) throw new Error('bad');
-      if (!confirm('هيتم استبدال البيانات الحالية بـ ' + d.txs.length + ' حركة. تكمل؟')) return;
-      DB.products = d.products; DB.txs = d.txs;
-      if (Array.isArray(d.accounts) && d.accounts.length) DB.accounts = d.accounts;
-      if (!DB.accounts.some(a => a.id === DB.session)) DB.session = (DB.accounts[0] || {}).id || '';
-      save(); render(); toast('اترجعت البيانات');
+      askDialog('هيتم استبدال البيانات الحالية بـ ' + d.txs.length + ' حركة من الملف. تكمل؟', () => {
+        DB.products = d.products; DB.txs = d.txs;
+        if (Array.isArray(d.accounts) && d.accounts.length) DB.accounts = d.accounts;
+        if (!DB.accounts.some(a => a.id === DB.session)) DB.session = (DB.accounts[0] || {}).id || '';
+        save(); render(); toast('اترجعت البيانات');
+      }, { title: 'استرجاع نسخة', ok: 'استرجع' });
     } catch (e) { toast('الملف مش صالح'); }
   };
   rd.readAsText(f); input.value = '';
