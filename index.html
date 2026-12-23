@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>عمولاتي</title>
+<meta name="theme-color" content="#14493c">
+<meta name="description" content="حساب عمولات المبيعات: حركات، أصناف، ملخص، ومندوبين">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="عمولاتي">
+<style>
+:root{
+  --bg:#f4f2ec; --card:#fff; --ink:#17241f; --muted:#6d7b75; --line:#e5e1d8;
+  --brand:#14493c; --brand2:#1c5c4c; --soft:#edf3f0; --danger:#b42318;
+  --r:18px; --sh:0 6px 20px rgba(20,73,60,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;
+  font-family:"Segoe UI","Noto Kufi Arabic",Tahoma,system-ui,-apple-system,sans-serif;
+  padding-bottom:calc(92px + env(safe-area-inset-bottom));
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hidden{display:none!important}
+html{overflow-x:hidden}
+header{
+  position:sticky;top:0;z-index:20;
+  background:linear-gradient(160deg,#14493c,#1c5c4c 75%,#226b57);
+  color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 18px;
+  border-radius:0 0 24px 24px;box-shadow:0 8px 24px rgba(20,73,60,.18);
+}
+header .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header .row>div{min-width:0;overflow:hidden}
+header .sub{overflow-wrap:anywhere}
+header h1{margin:0;font-size:22px}
+header .sub{margin:4px 0 0;font-size:12.5px;color:#cfe3db;line-height:1.35}
+.logo{width:42px;height:42px;border-radius:14px;flex:0 0 42px;background:rgba(255,255,255,.14);display:grid;place-items:center;border:1px solid rgba(255,255,255,.18)}
+.logo svg{width:23px;height:23px}
+main{padding:16px 14px 8px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);border:1px solid rgba(229,225,216,.9)}
+.pad{padding:14px}
+.sec-title{display:flex;align-items:center;justify-content:space-between;margin:18px 4px 10px}
+.sec-title h2{font-size:16px;margin:0}
+.sec-title .hint{font-size:12.5px;color:var(--muted)}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px}
+.field input,.field select,.field textarea{
+  min-width:0;max-width:100%;width:100%;padding:12px 13px;border-radius:13px;border:1.5px solid var(--line);
+  background:#fbfaf7;outline:none;font-size:16px;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand2);background:#fff}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:15px;font-weight:700;font-size:15.5px}
+.btn.primary{background:linear-gradient(135deg,#1c5c4c,#14493c);color:#fff;box-shadow:0 8px 18px rgba(20,73,60,.22)}
+.btn.ghost{background:var(--soft);color:var(--brand)}
+.btn.small{padding:11px;font-size:14px;border-radius:12px}
+.btn-row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.btn-row .btn{width:auto;flex:1 1 auto;min-width:120px}
+.chips{display:flex;gap:6px;background:#eae6dd;padding:5px;border-radius:14px;margin-bottom:12px;overflow:auto}
+.chips button{flex:1 0 auto;padding:9px 14px;border-radius:10px;font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.chips button.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(20,73,60,.1)}
+.tx{display:flex;gap:11px;align-items:center;padding:13px 12px}
+.date-badge{flex:0 0 50px;width:50px;border-radius:12px;background:var(--soft);text-align:center;padding:6px 2px;border:1px solid #e0eae5}
+.date-badge b{display:block;font-size:18px;line-height:1.1;color:var(--brand)}
+.date-badge span{font-size:10px;color:var(--muted)}
+.tx-main{flex:1;min-width:0}
+.tx-main .client{font-weight:700;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-main .meta{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-amount{text-align:left;flex:0 0 auto}
+.tx-amount .comm{font-weight:800;color:var(--brand2);font-size:16px}
+.tx-amount .sales{font-size:11px;color:var(--muted)}
+.tx-acts{display:flex;flex-direction:column;gap:2px}
+.link{background:none;border:0;padding:3px 2px;font-size:12px;color:var(--muted);text-decoration:underline;cursor:pointer}
+.link.danger{color:#b42318}
+.empty{text-align:center;padding:30px 18px;color:var(--muted);font-size:14px}
+.empty .big{font-size:28px;display:block;margin-bottom:8px}
+.calc{background:linear-gradient(135deg,#f0f6f3,#e7f1ec);border:1px solid #d7e6df;border-radius:15px;padding:11px 13px;display:flex;justify-content:space-between;gap:10px;margin:4px 0 12px}
+.calc div{font-size:11.5px;color:var(--muted)}
+.calc b{display:block;font-size:16px;color:var(--brand);margin-top:2px}
+.totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.total{background:var(--card);border-radius:15px;padding:12px 13px;box-shadow:var(--sh);border:1px solid rgba(229,225,216,.9)}
+.total span{font-size:11.5px;color:var(--muted);display:block}
+.total b{font-size:19px;display:block;margin-top:3px}
+.total.hi{background:linear-gradient(135deg,#1c5c4c,#14493c);border:0;box-shadow:0 6px 16px rgba(20,73,60,.18)}
+.total.hi span{color:#bfd8cf}
+.total.hi b{color:#fff}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;color:var(--muted);font-weight:600}
+tfoot td{font-weight:800;border-bottom:0;color:var(--brand)}
+td.num{font-variant-numeric:tabular-nums}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-around;align-items:center}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;color:#93a19b;font-size:11px;padding:4px 6px;border-radius:12px;min-width:0}
+nav button.on{color:var(--brand)}
+nav svg{width:21px;height:21px}
+.fab{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:16px;z-index:31;width:56px;height:56px;border-radius:19px;background:linear-gradient(135deg,#1c5c4c,#14493c);color:#fff;display:grid;place-items:center;box-shadow:0 10px 22px rgba(20,73,60,.32)}
+.fab svg{width:25px;height:25px}
+.sheet-wrap{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,25,20,.42)}
+.sheet{width:100%;max-width:560px;background:#fff;border-radius:24px 24px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.grab{width:42px;height:4px;border-radius:4px;background:#d9d5cc;margin:6px auto 12px}
+.sheet h3{margin:0 0 14px;font-size:18px}
+.toast{position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);background:#17241f;color:#fff;padding:11px 18px;border-radius:14px;font-size:14px;z-index:80;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{opacity:1}
+.note{font-size:12.5px;color:var(--muted);line-height:1.6;margin:8px 2px}
+.prod{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid var(--line)}
+.prod:last-child{border-bottom:0}
+.prod input.pname{flex:1;min-width:0;border:1.5px solid transparent;background:transparent;padding:9px 8px;border-radius:10px;font-size:15px;font-weight:600}
+.prod input.prate{width:74px;text-align:center;border:1.5px solid var(--line);background:#fbfaf7;padding:9px 6px;border-radius:10px;font-size:15px;font-weight:700;color:var(--brand2)}
+.acc{display:flex;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.acc .who{flex:1;min-width:120px}
+.acc .who b{font-size:15px}
+.acc .who span{display:block;font-size:12px;color:var(--muted)}
+.group{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);border:1px solid rgba(229,225,216,.9);overflow:hidden}
+.group-head{display:flex;gap:11px;align-items:center;padding:13px 12px;width:100%;text-align:right}
+.group-lines{border-top:1px solid var(--line);background:#fbfaf8}
+.line{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid #f0ece4;font-size:13px}
+.line:last-child{border-bottom:0}
+.line .nm{flex:1;min-width:0}
+.line .nm b{display:block;font-size:13.5px;font-weight:600}
+.line .nm span{font-size:11.5px;color:var(--muted)}
+.line .amt{font-weight:700;color:var(--brand2);font-size:13.5px}
+.chev{color:var(--muted);font-size:12px;flex:0 0 auto}
+.banner{margin:14px 16px 0;padding:12px 14px;border-radius:14px;font-size:13.5px;display:flex;gap:10px;align-items:flex-start;background:#fff4e0;border:1px solid #f0dcb4;color:#7a5210}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="toast" class="toast"></div>
+<script>
+/* عمولاتي — standalone app */
+const KEY = 'cm4';
+const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const SEED = [
+  { id: 'p1', name: 'اكس 5 ويفر', rate: 1 },
+  { id: 'p2', name: 'اكس 5 كرواسون', rate: 1 },
+  { id: 'p3', name: 'اكس 5 ميني', rate: 1 },
+  { id: 'p4', name: 'فاميلي ويفر', rate: 1.25 },
+  { id: 'p5', name: 'كرواسون فاميلي', rate: 1.25 },
+  { id: 'p6', name: 'ميني ويفر فاميلي', rate: 1.25 },
+  { id: 'p7', name: 'ميكس', rate: 1.25 }
+];
+
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const thisMonth = () => today().slice(0, 7);
+const uid = () => Math.random().toString(36).slice(2, 9);
+const money = n => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const qty = n => (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const parse = s => { const a = String(s || '').split('-').map(Number); return new Date(a[0] || 1970, (a[1] || 1) - 1, a[2] || 1); };
+const fmtShort = s => { const d = parse(s); return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; };
+const salesOf = t => Math.round(t.n * t.s * 100) / 100;
+const commOf = t => Math.round(t.n * t.s * t.r) / 100;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const newSalt = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+let DB = { accounts: [], products: SEED.slice(), txs: [], session: '', gh: { token: '', user: 'devolperomar', repo: 'commissions-data', path: 'commission-data.json' } };
+let UI = { open: [], tab: 'moves', view: 'list', fProd: '', fClient: '', fDay: '', fMonth: '', mode: 'month', day: today(), month: thisMonth(), from: thisMonth() + '-01', to: today(), viewUser: '', msg: '', auth: '' };
+let FORM = null;
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      DB.accounts = Array.isArray(d.accounts) ? d.accounts : [];
+      DB.products = Array.isArray(d.products) && d.products.length ? d.products : SEED.slice();
+      DB.txs = Array.isArray(d.txs) ? d.txs : [];
+      DB.session = d.session || '';
+      DB.gh = Object.assign(DB.gh, d.gh || {});
+    }
+  } catch (e) {}
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('مساحة التخزين على الجهاز مليانة'); }
+  queuePush();
+}
+const me = () => DB.accounts.find(a => a.id === DB.session) || null;
+const isAdmin = () => (me() || {}).role === 'admin';
+
+function weakHash(p, s) { let h = 5381; const x = s + ':' + p; for (let i = 0; i < x.length; i++) h = ((h << 5) + h + x.charCodeAt(i)) >>> 0; return 'w' + h.toString(16); }
+async function hashPass(p, salt) {
+  try {
+    if (!(window.crypto && crypto.subtle)) return weakHash(p, salt);
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', enc.encode(p), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' }, key, 256);
+    return Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch (e) { return weakHash(p, salt); }
+}
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); }
+
+/* ===== GitHub sync (optional) ===== */
+let pushTimer = null, pushed = '';
+const ghHeaders = () => ({ Authorization: 'Bearer ' + DB.gh.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' });
+const ghApi = () => 'https://api.github.com/repos/' + DB.gh.user + '/' + DB.gh.repo + '/contents/' + (DB.gh.path || 'commission-data.json');
+const b64 = s => btoa(unescape(encodeURIComponent(s)));
+const unb64 = s => decodeURIComponent(escape(atob(String(s).replace(/\s/g, ''))));
+function payload() { return JSON.stringify({ app: 'commissions', version: 4, updatedAt: new Date().toISOString(), accounts: DB.accounts, products: DB.products, txs: DB.txs }); }
+function queuePush() {
+  if (!DB.gh.token) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => { pushGitHub(); }, 2500);
+}
+async function pushGitHub() {
+  if (!DB.gh.token) return;
+  try {
+    let sha = '';
+    let res = await fetch(ghApi(), { headers: ghHeaders() });
+    if (res.status === 404) {
+      const repo = await fetch('https://api.github.com/repos/' + DB.gh.user + '/' + DB.gh.repo, { headers: ghHeaders() });
+      if (repo.status === 404) {
+        const c = await fetch('https://api.github.com/user/repos', { method: 'POST', headers: ghHeaders(), body: JSON.stringify({ name: DB.gh.repo, private: true, description: 'بيانات عمولاتي' }) });
+        if (!c.ok && c.status !== 422) throw new Error('الريبو: ' + c.status);
+      }
+      res = await fetch(ghApi(), { headers: ghHeaders() });
+    }
+    if (res.ok) { const cur = await res.json(); sha = cur.sha || ''; }
+    else if (res.status === 401 || res.status === 403) throw new Error('التوكن مرفوض (' + res.status + ')');
+    else if (res.status !== 404) throw new Error('القراءة: ' + res.status);
+    const body = { message: 'تحديث العمولات ' + new Date().toISOString().slice(0, 16), content: b64(payload()) };
+    if (sha) body.sha = sha;
+    const put = await fetch(ghApi(), { method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
+    if (!put.ok) throw new Error('الرفع: ' + put.status);
+    pushed = payload();
+    UI.syncMsg = 'محفوظ على GitHub · ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    UI.syncMsg = 'فشل الرفع: ' + e.message + ' — البيانات محفوظة على الجهاز';
+  }
+  if (UI.tab === 'settings') render();
+}
+async function pullGitHub() {
+  if (!DB.gh.token) { toast('محتاج توكن GitHub'); return; }
+  try {
+    const res = await fetch(ghApi(), { headers: ghHeaders() });
+    if (res.status === 404) { toast('مفيش نسخة على GitHub لسه'); return; }
+    if (!res.ok) throw new Error(String(res.status));
+    const cur = await res.json();
+    const d = JSON.parse(unb64(cur.content));
+    if (!Array.isArray(d.txs) || !Array.isArray(d.products)) throw new Error('ملف غير صالح');
+    DB.products = d.products;
+    if (Array.isArray(d.accounts) && d.accounts.length) DB.accounts = d.accounts;
+    DB.txs = d.txs;
+    save(); render();
+    toast('اتحمّلت ' + d.txs.length + ' حركة');
+  } catch (e) { toast('التحميل فشل: ' + e.message); }
+}
+
+/* ===== helpers ===== */
+const effId = () => (isAdmin() && UI.viewUser ? UI.viewUser : (me() || {}).id || '');
+const myTx = () => DB.txs.filter(t => t.u === effId());
+const products = () => DB.products;
+const readOnly = () => effId() !== (me() || {}).id;
+function range() {
+  if (UI.mode === 'day') return { from: UI.day, to: UI.day, label: fmtShort(UI.day) };
+  if (UI.mode === 'month') {
+    const a = UI.month.split('-').map(Number);
+    const last = new Date(a[0], a[1], 0).getDate();
+    return { from: UI.month + '-01', to: UI.month + '-' + pad(last), label: MONTHS[a[1] - 1] + ' ' + a[0] };
+  }
+  return { from: UI.from, to: UI.to, label: UI.from === UI.to ? fmtShort(UI.from) : fmtShort(UI.from) + ' ← ' + fmtShort(UI.to) };
+}
+function filtered() {
+  return myTx().filter(t => (!UI.fProd || t.p === UI.fProd) && (!UI.fClient || (t.c || '').indexOf(UI.fClient) >= 0) && (!UI.fDay || t.d === UI.fDay) && (!UI.fMonth || String(t.d).slice(0, 7) === UI.fMonth))
+    .sort((a, b) => a.d === b.d ? 0 : (a.d < b.d ? 1 : -1));
+}
+function topDays() {
+  const map = {};
+  filtered().forEach(t => { map[t.d] = map[t.d] || { comm: 0, count: 0 }; map[t.d].comm += commOf(t); map[t.d].count++; });
+  return Object.keys(map).sort((a, b) => map[b].comm - map[a].comm).slice(0, 12).map(d => ({ d, comm: map[d].comm, count: map[d].count }));
+}
+
+function groups() {
+  const map = new Map();
+  filtered().forEach(t => {
+    const k = t.d + '|' + (t.c || '');
+    if (!map.has(k)) map.set(k, { d: t.d, c: t.c || 'بدون اسم', lines: [], cartons: 0, sales: 0, comm: 0 });
+    const g = map.get(k);
+    g.lines.push(t); g.cartons += t.n; g.sales += salesOf(t); g.comm += commOf(t);
+  });
+  return Array.from(map.values());
+}
+function toggleGroup(i) {
+  UI.open = UI.open.indexOf(i) >= 0 ? UI.open.filter(x => x !== i) : UI.open.concat([i]);
+  render();
+}
+
+/* ===== views ===== */
+function header(sub) {
+  return '<header><div class="row"><div><h1>عمولاتي</h1><p class="sub">' + sub + '</p></div>' +
+    '<div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V6h16v14z"/><path d="M8 10h8M8 14h5"/></svg></div></div></header>';
+}
+function render() {
+  const host = document.getElementById('app');
+  if (!me()) { host.innerHTML = viewAuth(); return; }
+  const m = me();
+  const r = range();
+  const tx = myTx();
+  const monthComm = tx.filter(t => String(t.d).slice(0, 7) === thisMonth()).reduce((s, t) => s + commOf(t), 0);
+  const viewing = DB.accounts.find(a => a.id === effId()) || m;
+  let body = '';
+  if (UI.tab === 'moves') body = viewMoves();
+  else if (UI.tab === 'summary') body = viewSummary(r);
+  else if (UI.tab === 'account') body = viewAccount();
+  else if (UI.tab === 'settings') body = viewSettings();
+  host.innerHTML = header(money(monthComm) + ' ج.م') +
+    '<main>' + switcher() + '<div class="chips">' + tabs().map(t => '<button class="' + (UI.tab === t.k ? 'on' : '') + '" onclick="setTab(\'' + t.k + '\')">' + t.n + '</button>').join('') + '</div>' + body + '</main>' + nav();
+  document.getElementById('sheet').innerHTML = FORM ? formSheet() : '';
+}
+function tabs() {
+  const t = [{ k: 'moves', n: 'الحركات' }, { k: 'summary', n: 'الملخص' }, { k: 'account', n: 'حسابي' }];
+  if (isAdmin()) t.push({ k: 'settings', n: 'الإعدادات' });
+  return t;
+}
+function nav() {
+  return '<nav>' +
+    '<button class="' + (UI.tab === 'moves' ? 'on' : '') + '" onclick="setTab(\'moves\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>حركات</button>' +
+    '<button class="' + (UI.tab === 'summary' ? 'on' : '') + '" onclick="setTab(\'summary\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>ملخص</button>' +
+    '<button class="' + (UI.tab === 'account' ? 'on' : '') + '" onclick="setTab(\'account\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>حسابي</button>' +
+    (isAdmin() ? '<button class="' + (UI.tab === 'settings' ? 'on' : '') + '" onclick="setTab(\'settings\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>إعدادات</button>' : '') +
+    '</nav>' +
+    (UI.tab === 'moves' && !readOnly() ? '<button class="fab" onclick="openForm()" aria-label="إضافة حركة"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>' : '');
+}
+function switcher() {
+  if (!isAdmin()) return readOnlyNote();
+  return '<div class="field" style="margin-bottom:10px"><label>بتشوف حساب</label><select onchange="setViewUser(this.value)">' +
+    DB.accounts.map(a => '<option value="' + a.id + '"' + (a.id === effId() ? ' selected' : '') + '>' + esc(a.name) + (a.role === 'admin' ? ' (مسؤول)' : '') + '</option>').join('') +
+    '</select></div>' + readOnlyNote();
+}
+function readOnlyNote() { return readOnly() ? '<p class="note">بتشوف حركات ' + esc((DB.accounts.find(a => a.id === effId()) || {}).name || '') + ' — للقراءة بس.</p>' : ''; }
+
+function viewMoves() {
+  const list = filtered();
+  let h = '<div class="sec-title"><h2>الحركات</h2><span class="hint">' + list.length + ' حركة</span></div>';
+  h += '<div class="card pad" style="margin-bottom:12px">' +
+    '<div class="field"><label>الصنف</label><select onchange="setFilter(\'fProd\',this.value)"><option value="">كل الأصناف</option>' +
+    products().map(p => '<option value="' + esc(p.name) + '"' + (UI.fProd === p.name ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select></div>' +
+    '<div class="field"><label>العميل</label><input value="' + esc(UI.fClient) + '" placeholder="ابحث باسم العميل" onchange="setFilter(\'fClient\',this.value)"></div>' +
+    '<div class="grid2"><div class="field" style="margin:0"><label>يوم معيّن</label><input type="date" value="' + UI.fDay + '" onchange="setFilter(\'fDay\',this.value)"></div>' +
+    '<div class="field" style="margin:0"><label>شهر معيّن</label><input type="month" value="' + UI.fMonth + '" onchange="setFilter(\'fMonth\',this.value)"></div></div>' +
+    '<div class="chips" style="margin:10px 0 0"><button class="' + (UI.view === 'list' ? 'on' : '') + '" onclick="setView(\'list\')">كل الحركات</button>' +
+    '<button class="' + (UI.view === 'top' ? 'on' : '') + '" onclick="setView(\'top\')">أعلى الأيام</button></div>' +
+    ((UI.fProd || UI.fClient || UI.fDay || UI.fMonth) ? '<div class="btn-row"><button class="btn ghost small" onclick="clearFilters()">مسح الفلاتر</button></div><p class="note">' + list.length + ' حركة · ' + money(list.reduce((s, t) => s + commOf(t), 0)) + ' ج.م</p>' : '') +
+    '</div>';
+  if (UI.view === 'top') {
+    const rows = topDays();
+    h += '<div class="card" style="overflow:hidden"><table><thead><tr><th>اليوم</th><th>حركات</th><th>عمولة</th></tr></thead><tbody>' +
+      (rows.length ? rows.map(r => '<tr><td>' + fmtShort(r.d) + '</td><td class="num">' + r.count + '</td><td class="num"><b>' + money(r.comm) + '</b></td></tr>').join('') : '<tr><td colspan="3" style="text-align:center;color:#6d7b75;padding:24px">مفيش بيانات</td></tr>') +
+      '</tbody></table></div>';
+    return h;
+  }
+  if (!list.length) return h + '<div class="card empty"><span class="big">🧾</span>مفيش حركات.<br>اضغط + وسجّل أول بيعة.</div>';
+  const gs = groups();
+  h += '<div style="display:flex;flex-direction:column;gap:10px">';
+  gs.forEach((g, idx) => {
+    const d = parse(g.d);
+    const open = UI.open.indexOf(idx) >= 0;
+    const names = g.lines.map(l => l.p).join(' · ');
+    h += '<div class="group">' +
+      '<button class="group-head" onclick="toggleGroup(' + idx + ')">' +
+      '<div class="date-badge"><b>' + d.getDate() + '</b><span>' + MONTHS[d.getMonth()].slice(0, 4) + '</span></div>' +
+      '<div class="tx-main"><div class="client">' + esc(g.c) + '</div>' +
+      '<div class="meta">' + esc(names) + ' · ' + qty(g.cartons) + ' كرتونة</div></div>' +
+      '<div class="tx-amount"><div class="comm">' + money(g.comm) + '</div><div class="sales">' + money(g.sales) + ' ج.م</div></div>' +
+      '<span class="chev">' + (open ? '▲' : '▼') + '</span>' +
+      '</button>';
+    if (open) {
+      h += '<div class="group-lines">';
+      g.lines.forEach(t => {
+        h += '<div class="line"><div class="nm"><b>' + esc(t.p) + '</b>' +
+          '<span>' + qty(t.n) + ' كرتونة × ' + money(t.s) + ' · ' + t.r + '%' + (t.sp ? ' · ' + esc(t.sp) : '') + '</span></div>' +
+          '<div class="amt">' + money(commOf(t)) + '</div>' +
+          (readOnly() ? '' : '<button class="link" onclick="event.stopPropagation();openForm(\'' + t.i + '\')">تعديل</button>' +
+            '<button class="link danger" onclick="event.stopPropagation();delTx(\'' + t.i + '\')">حذف</button>') +
+          '</div>';
+      });
+      h += '</div>';
+    }
+    h += '</div>';
+  });
+  return h + '</div>';
+}
+
+function viewSummary(r) {
+  const rows = myTx().filter(t => t.d >= r.from && t.d <= r.to);
+  const tot = rows.reduce((a, t) => { a.comm += commOf(t); a.sales += salesOf(t); a.cartons += t.n; return a; }, { comm: 0, sales: 0, cartons: 0 });
+  const by = {};
+  rows.forEach(t => { const k = t.p || 'بدون صنف'; by[k] = by[k] || { cartons: 0, sales: 0, comm: 0 }; by[k].cartons += t.n; by[k].sales += salesOf(t); by[k].comm += commOf(t); });
+  const keys = Object.keys(by).sort((a, b) => by[b].comm - by[a].comm);
+  let h = '<div class="sec-title"><h2>الملخص</h2><span class="hint">' + r.label + '</span></div>';
+  h += '<div class="chips"><button class="' + (UI.mode === 'day' ? 'on' : '') + '" onclick="setMode(\'day\')">يوم</button>' +
+    '<button class="' + (UI.mode === 'month' ? 'on' : '') + '" onclick="setMode(\'month\')">شهر</button>' +
+    '<button class="' + (UI.mode === 'range' ? 'on' : '') + '" onclick="setMode(\'range\')">فترة</button></div>';
+  h += '<div class="card pad" style="margin-bottom:12px">';
+  if (UI.mode === 'day') h += '<div class="field" style="margin:0"><label>اليوم</label><input type="date" value="' + UI.day + '" onchange="setDay(this.value)"></div>';
+  if (UI.mode === 'month') h += '<div class="field" style="margin:0"><label>الشهر</label><input type="month" value="' + UI.month + '" onchange="setMonth(this.value)"></div>';
+  if (UI.mode === 'range') h += '<div class="grid2"><div class="field" style="margin:0"><label>من</label><input type="date" value="' + UI.from + '" onchange="setFrom(this.value)"></div>' +
+    '<div class="field" style="margin:0"><label>إلى</label><input type="date" value="' + UI.to + '" onchange="setTo(this.value)"></div></div>';
+  h += '</div>';
+  h += '<div class="totals"><div class="total hi"><span>إجمالي العمولة</span><b>' + money(tot.comm) + '</b></div>' +
+    '<div class="total"><span>إجمالي المبيعات</span><b>' + money(tot.sales) + '</b></div>' +
+    '<div class="total"><span>عدد الحركات</span><b>' + rows.length + '</b></div>' +
+    '<div class="total"><span>عدد الكراتين</span><b>' + qty(tot.cartons) + '</b></div></div>';
+  if (isAdmin()) {
+    h += '<div class="card" style="overflow:hidden;margin-bottom:12px"><table><thead><tr><th>المندوب</th><th>حركات</th><th>عمولة</th></tr></thead><tbody>';
+    DB.accounts.forEach(a => {
+      const rs = DB.txs.filter(t => t.u === a.id && t.d >= r.from && t.d <= r.to);
+      h += '<tr><td>' + esc(a.name) + '</td><td class="num">' + rs.length + '</td><td class="num"><b>' + money(rs.reduce((s, t) => s + commOf(t), 0)) + '</b></td></tr>';
+    });
+    const all = DB.txs.filter(t => t.d >= r.from && t.d <= r.to);
+    h += '</tbody><tfoot><tr><td>إجمالي الفريق</td><td class="num">' + all.length + '</td><td class="num">' + money(all.reduce((s, t) => s + commOf(t), 0)) + '</td></tr></tfoot></table></div>';
+  }
+  h += '<div class="card" style="overflow:hidden"><table><thead><tr><th>الصنف</th><th>كراتين</th><th>مبيعات</th><th>عمولة</th></tr></thead><tbody>' +
+    (keys.length ? keys.map(k => '<tr><td>' + esc(k) + '</td><td class="num">' + qty(by[k].cartons) + '</td><td class="num">' + money(by[k].sales) + '</td><td class="num"><b>' + money(by[k].comm) + '</b></td></tr>').join('') :
+      '<tr><td colspan="4" style="text-align:center;color:#6d7b75;padding:24px">مفيش حركات في الفترة دي</td></tr>') +
+    '</tbody><tfoot><tr><td>الإجمالي</td><td class="num">' + qty(tot.cartons) + '</td><td class="num">' + money(tot.sales) + '</td><td class="num">' + money(tot.comm) + '</td></tr></tfoot></table></div>';
+  return h;
+}
+
+function viewAccount() {
+  const m = me();
+  return '<div class="sec-title"><h2>حسابي</h2></div>' +
+    '<div class="card pad"><div class="calc"><div><span>الاسم</span><b>' + esc(m.name) + '</b></div><div><span>اسم المستخدم</span><b dir="ltr">' + esc(m.username) + '</b></div></div>' +
+    '<div class="field"><label>كلمة سر جديدة</label><input id="selfPass" type="password" dir="ltr"></div>' +
+    '<div class="btn-row"><button class="btn ghost" onclick="changeSelfPass()">تغيير كلمة السر</button>' +
+    '<button class="btn ghost" onclick="logout()">تسجيل الخروج</button></div>' +
+    '<p class="note">الحسابات بتفصل بيانات كل واحد على الجهاز ده. دي مش حماية سيرفر: أي حد يفتح المتصفح ويشوف بيانات الموقع يقدر يوصل للملف.</p></div>';
+}
+
+function viewSettings() {
+  let h = '<div class="sec-title"><h2>الحسابات</h2><span class="hint">' + DB.accounts.length + '</span></div>';
+  h += '<div class="card pad">';
+  DB.accounts.forEach(a => {
+    h += '<div class="acc"><div class="who"><b>' + esc(a.name) + (a.role === 'admin' ? ' (مسؤول)' : '') + '</b><span dir="ltr">' + esc(a.username) + '</span></div>' +
+      '<input id="rp_' + a.id + '" type="password" dir="ltr" placeholder="كلمة سر جديدة" style="width:130px;padding:8px;border:1.5px solid #e5e1d8;border-radius:10px">' +
+      '<button class="link" onclick="resetPass(\'' + a.id + '\')">حفظ</button>' +
+      (a.id === me().id ? '' : '<button class="link danger" onclick="delAccount(\'' + a.id + '\')">حذف</button>') + '</div>';
+  });
+  h += '<div class="sec-title" style="margin:14px 0 6px"><h2 style="font-size:14px">حساب جديد</h2></div>' +
+    '<div class="field"><label>الاسم</label><input id="nName"></div>' +
+    '<div class="field"><label>اسم المستخدم</label><input id="nUser" dir="ltr"></div>' +
+    '<div class="field"><label>كلمة السر</label><input id="nPass" type="password" dir="ltr"></div>' +
+    '<button class="btn primary" onclick="addAccount()">إضافة الحساب</button>' +
+    '<p class="note">كل واحد بيشوف حركاته وملخصه بس. الأصناف والنسب بتتعدل من هنا وتتطبق على الكل.</p></div>';
+
+  h += '<div class="sec-title"><h2>الأصناف والنسبة</h2></div><div class="card">';
+  DB.products.forEach(p => {
+    h += '<div class="prod"><input class="pname" value="' + esc(p.name) + '" onchange="renameProd(\'' + p.id + '\',this.value)">' +
+      '<input class="prate" type="number" step="0.05" min="0" value="' + p.rate + '" onchange="setRate(\'' + p.id + '\',this.value)"><span style="color:#6d7b75">%</span>' +
+      '<button class="link danger" onclick="delProduct(\'' + p.id + '\')">حذف</button></div>';
+  });
+  h += '<div class="pad"><button class="btn ghost small" onclick="addProduct()" style="width:100%">+ صنف جديد</button></div></div>' +
+    '<p class="note">العمولة = عدد الكراتين × سعر الكرتونة × نسبة الصنف.</p>';
+
+  h += '<div class="sec-title"><h2>النسخة الاحتياطية</h2></div><div class="card pad">' +
+    '<button class="btn primary" onclick="downloadBackup()">تنزيل نسخة احتياطية (JSON)</button>' +
+    '<div class="btn-row"><button class="btn ghost" onclick="exportCSV()">تصدير الحركات CSV</button>' +
+    '<button class="btn ghost" onclick="document.getElementById(\'restoreFile\').click()">استرجاع من ملف</button></div>' +
+    '<input type="file" id="restoreFile" accept="application/json,.json" class="hidden" onchange="restoreFile(this)">' +
+    '<p class="note">الملف بيتنزل على تليفونك. احتفظ بيه على جيميل درايف.</p></div>';
+
+  h += '<div class="sec-title"><h2>المزامنة مع GitHub (اختياري)</h2></div><div class="card pad">' +
+    '<p class="note" style="margin-top:0">لو حطيت توكن GitHub، كل تعديل بيترفع لوحده على ريبو خاص في حسابك، وبكده تقدر ترجع بياناتك على أي تليفون.</p>' +
+    '<div class="grid2"><div class="field"><label>اسم المستخدم</label><input id="ghUser" dir="ltr" value="' + esc(DB.gh.user || '') + '"></div>' +
+    '<div class="field"><label>الريبو</label><input id="ghRepo" dir="ltr" value="' + esc(DB.gh.repo || '') + '"></div></div>' +
+    '<div class="field"><label>الملف</label><input id="ghPath" dir="ltr" value="' + esc(DB.gh.path || 'commission-data.json') + '"></div>' +
+    '<div class="field"><label>التوكن</label><input id="ghToken" type="password" dir="ltr" value="' + esc(DB.gh.token || '') + '"></div>' +
+    '<div class="btn-row"><button class="btn primary" onclick="saveGh()">حفظ ورفع الآن</button>' +
+    '<button class="btn ghost" onclick="pullGitHub()">تحميل من GitHub</button></div>' +
+    '<p class="note">' + (DB.gh.token ? (UI.syncMsg || 'المزامنة شغالة') : 'المزامنة مقفولة. التطبيق شغال عادي من غيرها.') + '</p></div>';
+  return h;
+}
+
+function viewAuth() {
+  const first = DB.accounts.length === 0;
+  let h = header(first ? 'خطوة واحدة قبل ما تبدأ' : 'تسجيل الدخول');
+  h += '<main><div class="card pad">';
+  if (first) {
+    h += '<h2 style="font-size:17px;margin:0 0 6px">اعمل حسابك (المسؤول)</h2>' +
+      '<p class="note" style="margin-top:0">ده حسابك إنت، وبيه تضيف حسابات زمايلك بعدين.</p>' +
+      '<div class="field"><label>اسمك</label><input id="aName"></div>' +
+      '<div class="field"><label>اسم المستخدم</label><input id="aUser" dir="ltr"></div>' +
+      '<div class="field"><label>كلمة السر</label><input id="aPass" type="password" dir="ltr"></div>' +
+      '<button class="btn primary" onclick="setupAdmin()">إنشاء الحساب والبدء</button>' +
+      '<p class="note" style="text-align:center;margin:12px 0 8px">أو عندك نسخة احتياطية؟</p>' +
+      '<button class="btn ghost" onclick="document.getElementById(\'restoreFile\').click()">استرجاع من ملف نسخة احتياطية</button>' +
+      '<input type="file" id="restoreFile" accept="application/json,.json" class="hidden" onchange="restoreFile(this)">';
+  } else {
+    h += '<div class="field"><label>اسم المستخدم</label><input id="lUser" dir="ltr"></div>' +
+      '<div class="field"><label>كلمة السر</label><input id="lPass" type="password" dir="ltr"></div>' +
+      '<button class="btn primary" onclick="doLogin()">دخول</button>';
+  }
+  if (UI.auth) h += '<p class="note" style="color:#b42318">' + esc(UI.auth) + '</p>';
+  h += '</div><p class="note" style="text-align:center">الحسابات بتفصل بيانات كل واحد على الجهاز ده، ومش حماية سيرفر.</p></main>';
+  return h;
+}
+
+/* ===== form sheet ===== */
+function formSheet() {
+  const f = FORM;
+  const opts = products().map(p => '<option value="' + esc(p.name) + '"' + (f.p === p.name ? ' selected' : '') + '>' + esc(p.name) + ' — ' + p.rate + '%</option>').join('');
+  return '<div class="sheet-wrap" onclick="if(event.target===this)closeForm()"><div class="sheet"><div class="grab"></div>' +
+    '<h3>' + (f.id ? 'تعديل حركة' : 'حركة جديدة') + '</h3>' +
+    '<div class="field"><label>التاريخ</label><input id="fDate" type="date" value="' + f.d + '"></div>' +
+    '<div class="field"><label>اسم العميل</label><input id="fClient" value="' + esc(f.c) + '" placeholder="اسم المحل أو العميل"></div>' +
+    '<div class="field"><label>اسم المندوب</label><input id="fSp" value="' + esc(f.sp) + '"></div>' +
+    '<div class="field"><label>الصنف</label><select id="fProduct" onchange="calc()">' + opts + '</select></div>' +
+    '<div class="grid2"><div class="field"><label>عدد الكراتين</label><input id="fCartons" type="number" inputmode="decimal" step="0.5" value="' + f.n + '" oninput="calc()"></div>' +
+    '<div class="field"><label>سعر الكرتونة</label><input id="fPrice" type="number" inputmode="decimal" step="0.01" value="' + f.s + '" oninput="calc()"></div></div>' +
+    '<div class="calc"><div>الكميات<b id="cSales">0.00</b></div><div>النسبة<b id="cRate">0%</b></div><div>العمولة<b id="cComm">0.00</b></div></div>' +
+    '<button class="btn primary" onclick="saveTx()">حفظ</button>' +
+    '<div class="btn-row"><button class="btn ghost" onclick="closeForm()">إلغاء</button></div>' +
+    '</div></div>';
+}
+function calc() {
+  const c = Number((document.getElementById('fCartons') || {}).value) || 0;
+  const p = Number((document.getElementById('fPrice') || {}).value) || 0;
+  const sel = document.getElementById('fProduct');
+  const name = sel ? sel.value : '';
+  const prod = products().find(x => x.name === name);
+  const rate = prod ? prod.rate : 0;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('cSales', money(c * p));
+  set('cRate', rate + '%');
+  set('cComm', money(c * p * rate / 100));
+}
+
+/* ===== actions ===== */
+function setTab(t) { UI.tab = t; UI.msg = ''; render(); window.scrollTo(0, 0); }
+function setView(v) { UI.view = v; render(); }
+function setViewUser(id) { UI.viewUser = id; render(); }
+function setFilter(k, v) { UI[k] = v; render(); }
+function clearFilters() { UI.fProd = ''; UI.fClient = ''; UI.fDay = ''; UI.fMonth = ''; render(); }
+function setMode(m) { UI.mode = m; render(); }
+function setDay(v) { UI.day = v; render(); }
+function setMonth(v) { UI.month = v; render(); }
+function setFrom(v) { UI.from = v; render(); }
+function setTo(v) { UI.to = v; render(); }
+
+function openForm(id) {
+  const t = id ? DB.txs.find(x => x.i === id) : null;
+  FORM = t ? { id: t.i, d: t.d, c: t.c, p: t.p, n: String(t.n), s: String(t.s), sp: t.sp || (me() || {}).name || '' }
+    : { id: '', d: today(), c: '', p: (products()[0] || {}).name || '', n: '', s: '', sp: (me() || {}).name || '' };
+  render(); calc();
+}
+function closeForm() { FORM = null; render(); }
+function saveTx() {
+  const d = document.getElementById('fDate').value || today();
+  const c = document.getElementById('fClient').value.trim();
+  const sp = document.getElementById('fSp').value.trim();
+  const p = document.getElementById('fProduct').value;
+  const n = Number(document.getElementById('fCartons').value) || 0;
+  const s = Number(document.getElementById('fPrice').value) || 0;
+  if (!p) { toast('اختار الصنف'); return; }
+  if (!(n > 0)) { toast('اكتب عدد الكراتين'); return; }
+  if (!(s > 0)) { toast('اكتب سعر الكرتونة'); return; }
+  const rate = (products().find(x => x.name === p) || {}).rate || 0;
+  if (FORM.id) {
+    const t = DB.txs.find(x => x.i === FORM.id);
+    Object.assign(t, { d, c, p, n, s, r: rate, sp: sp || (me() || {}).name });
+  } else {
+    DB.txs.push({ i: uid(), u: (me() || {}).id, d, c, p, n, s, r: rate, sp: sp || (me() || {}).name, at: Date.now() });
+  }
+  FORM = null; save(); render(); toast('اتحفظت ✓');
+}
+function delTx(id) {
+  if (!confirm('تحذف الحركة دي؟')) return;
+  DB.txs = DB.txs.filter(t => t.i !== id); save(); render(); toast('اتحذفت');
+}
+
+function setupAdmin() {
+  const name = document.getElementById('aName').value.trim();
+  const user = document.getElementById('aUser').value.trim();
+  const pass = document.getElementById('aPass').value;
+  if (!name || !user || pass.length < 4) { UI.auth = 'كمّل الاسم واسم المستخدم وكلمة سر 4 حروف على الأقل'; render(); return; }
+  const salt = newSalt();
+  hashPass(pass, salt).then(hash => {
+    const acc = { id: uid(), name, username: user, role: 'admin', salt, hash };
+    DB.accounts = [acc]; DB.session = acc.id; UI.auth = '';
+    save(); render();
+  });
+}
+function doLogin() {
+  const user = document.getElementById('lUser').value.trim().toLowerCase();
+  const pass = document.getElementById('lPass').value;
+  const acc = DB.accounts.find(a => a.username.toLowerCase() === user);
+  if (!acc) { UI.auth = 'اسم المستخدم مش موجود'; render(); return; }
+  hashPass(pass, acc.salt).then(hash => {
+    if (hash !== acc.hash) { UI.auth = 'كلمة السر غلط'; render(); return; }
+    DB.session = acc.id; UI.auth = ''; UI.tab = 'moves'; save(); render();
+  });
+}
+function logout() { DB.session = ''; save(); render(); }
+function changeSelfPass() {
+  const v = document.getElementById('selfPass').value;
+  if (v.length < 4) { toast('كلمة السر لازم 4 حروف على الأقل'); return; }
+  const m = me(); const salt = newSalt();
+  hashPass(v, salt).then(hash => { DB.accounts = DB.accounts.map(a => a.id === m.id ? Object.assign({}, a, { salt, hash }) : a); save(); render(); toast('اتغيرت كلمة السر'); });
+}
+function addAccount() {
+  const name = document.getElementById('nName').value.trim();
+  const user = document.getElementById('nUser').value.trim();
+  const pass = document.getElementById('nPass').value;
+  if (!name || !user || pass.length < 4) { toast('كمّل البيانات (كلمة سر 4 حروف على الأقل)'); return; }
+  if (DB.accounts.some(a => a.username.toLowerCase() === user.toLowerCase())) { toast('اسم المستخدم موجود'); return; }
+  const salt = newSalt();
+  hashPass(pass, salt).then(hash => {
+    DB.accounts = DB.accounts.concat([{ id: uid(), name, username: user, role: 'user', salt, hash }]);
+    save(); render(); toast('اتعمل الحساب');
+  });
+}
+function delAccount(id) {
+  const a = DB.accounts.find(x => x.id === id);
+  if (!a || !confirm('تحذف حساب ' + a.name + ' وكل حركاته؟')) return;
+  DB.accounts = DB.accounts.filter(x => x.id !== id);
+  DB.txs = DB.txs.filter(t => t.u !== id);
+  if (UI.viewUser === id) UI.viewUser = '';
+  save(); render(); toast('اتحذف');
+}
+function resetPass(id) {
+  const el = document.getElementById('rp_' + id);
+  const v = el.value;
+  if (v.length < 4) { toast('كلمة السر لازم 4 حروف على الأقل'); return; }
+  const salt = newSalt();
+  hashPass(v, salt).then(hash => { DB.accounts = DB.accounts.map(a => a.id === id ? Object.assign({}, a, { salt, hash }) : a); save(); render(); toast('اتغيرت كلمة السر'); });
+}
+function addProduct() { DB.products = DB.products.concat([{ id: uid(), name: 'صنف جديد', rate: 1 }]); save(); render(); }
+function renameProd(id, v) { DB.products = DB.products.map(p => p.id === id ? Object.assign({}, p, { name: v.trim() || p.name }) : p); DB.txs = DB.txs.map(t => t.pid === id ? t : t); save(); toast('اتحفظ'); }
+function setRate(id, v) { const r = Number(v); if (!(r >= 0)) return; DB.products = DB.products.map(p => p.id === id ? Object.assign({}, p, { rate: r }) : p); save(); toast('النسبة اتحفظت'); }
+function delProduct(id) { if (!confirm('تحذف الصنف؟ الحركات القديمة هتفضل زي ما هي.')) return; DB.products = DB.products.filter(p => p.id !== id); save(); render(); }
+function saveGh() {
+  DB.gh = { user: document.getElementById('ghUser').value.trim(), repo: document.getElementById('ghRepo').value.trim(), path: document.getElementById('ghPath').value.trim() || 'commission-data.json', token: document.getElementById('ghToken').value.trim() };
+  save(); render();
+  if (DB.gh.token) { toast('بيتم الرفع…'); pushGitHub(); } else { toast('المزامنة مقفولة'); }
+}
+function downloadBackup() {
+  const blob = new Blob([payload()], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'commission-backup-' + today() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('نزلت النسخة');
+}
+function exportCSV() {
+  const rows = myTx().slice().sort((a, b) => a.d < b.d ? -1 : 1).map(t => [t.d, '"' + (t.c || '').replace(/"/g, '""') + '"', '"' + t.p + '"', t.sp || '', t.n, t.s, salesOf(t), t.r + '%', commOf(t)].join(','));
+  const csv = '\ufeff' + ['التاريخ,اسم العميل,الصنف,اسم المندوب,عدد الكراتين,سعر الكرتونة,الكميات,نسبة العمولة,العمولة'].concat(rows).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'commission-' + today() + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function restoreFile(input) {
+  const f = input.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!Array.isArray(d.txs) || !Array.isArray(d.products)) throw new Error('bad');
+      if (!confirm('هيتم استبدال البيانات الحالية بـ ' + d.txs.length + ' حركة. تكمل؟')) return;
+      DB.products = d.products; DB.txs = d.txs;
+      if (Array.isArray(d.accounts) && d.accounts.length) DB.accounts = d.accounts;
+      if (!DB.accounts.some(a => a.id === DB.session)) DB.session = (DB.accounts[0] || {}).id || '';
+      save(); render(); toast('اترجعت البيانات');
+    } catch (e) { toast('الملف مش صالح'); }
+  };
+  rd.readAsText(f); input.value = '';
+}
+
+/* ===== boot ===== */
+load();
+render();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+
+</script>
+</body>
+</html>
