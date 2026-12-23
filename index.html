@@ -28,6 +28,16 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 button{cursor:pointer;border:0;background:none}
 .hidden{display:none!important}
 html{overflow-x:hidden}
+.fline{border:1px solid var(--line);border-radius:14px;padding:10px 10px 2px;margin-bottom:10px;background:#fbfaf7}
+.fline-h{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.fline .field{margin-bottom:9px}
+.linecalc{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);padding:0 2px 8px}
+.linecalc b{color:var(--brand);font-size:15px}
+.tot{display:flex;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#f0f6f3,#e7f1ec);border:1px solid #d7e6df;border-radius:14px;padding:10px 12px;margin:12px 0}
+.tot div{font-size:11.5px;color:var(--muted)}
+.tot b{display:block;font-size:17px;color:var(--brand);margin-top:2px}
+.gedit{padding:8px 12px 4px;text-align:left;border-bottom:1px solid var(--line)}
+.sheet-foot{position:sticky;bottom:0;background:#fff;padding:8px 0 2px;margin-top:2px}
 header{
   position:sticky;top:0;z-index:20;
   background:linear-gradient(160deg,#14493c,#1c5c4c 75%,#226b57);
@@ -324,8 +334,7 @@ function nav() {
     '<button class="' + (UI.tab === 'summary' ? 'on' : '') + '" onclick="setTab(\'summary\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>ملخص</button>' +
     '<button class="' + (UI.tab === 'account' ? 'on' : '') + '" onclick="setTab(\'account\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>حسابي</button>' +
     (isAdmin() ? '<button class="' + (UI.tab === 'settings' ? 'on' : '') + '" onclick="setTab(\'settings\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>إعدادات</button>' : '') +
-    '</nav>' +
-    (UI.tab === 'moves' && !readOnly() ? '<button class="fab" onclick="openForm()" aria-label="إضافة حركة"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>' : '');
+    '</nav>';
 }
 function switcher() {
   if (!isAdmin()) return readOnlyNote();
@@ -338,6 +347,7 @@ function readOnlyNote() { return readOnly() ? '<p class="note">بتشوف حرك
 function viewMoves() {
   const list = filtered();
   let h = '<div class="sec-title"><h2>الحركات</h2><span class="hint">' + list.length + ' حركة</span></div>';
+  if (!readOnly()) h += '<button class="btn primary" style="margin:0 0 12px" onclick="openForm()">＋ إضافة حركة</button>';
   h += '<div class="card pad" style="margin-bottom:12px">' +
     '<div class="field"><label>الصنف</label><select onchange="setFilter(\'fProd\',this.value)"><option value="">كل الأصناف</option>' +
     products().map(p => '<option value="' + esc(p.name) + '"' + (UI.fProd === p.name ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select></div>' +
@@ -355,7 +365,7 @@ function viewMoves() {
       '</tbody></table></div>';
     return h;
   }
-  if (!list.length) return h + '<div class="card empty"><span class="big">🧾</span>مفيش حركات.<br>اضغط + وسجّل أول بيعة.</div>';
+  if (!list.length) return h + '<div class="card empty"><span class="big">🧾</span>مفيش حركات.<br>اضغط «إضافة حركة» وسجّل أول بيعة.</div>';
   const gs = groups();
   h += '<div style="display:flex;flex-direction:column;gap:10px">';
   gs.forEach((g, idx) => {
@@ -372,6 +382,7 @@ function viewMoves() {
       '</button>';
     if (open) {
       h += '<div class="group-lines">';
+      if (!readOnly()) h += '<div class="gedit"><button class="link" onclick="event.stopPropagation();openGroupByLine(\'' + g.lines[0].i + '\')">تعديل الحركة كلها (' + g.lines.length + ' أصناف)</button></div>';
       g.lines.forEach(t => {
         h += '<div class="line"><div class="nm"><b>' + esc(t.p) + '</b>' +
           '<span>' + qty(t.n) + ' كرتونة × ' + money(t.s) + ' · ' + t.r + '%' + (t.sp ? ' · ' + esc(t.sp) : '') + '</span></div>' +
@@ -504,31 +515,72 @@ function viewAuth() {
 /* ===== form sheet ===== */
 function formSheet() {
   const f = FORM;
-  const opts = products().map(p => '<option value="' + esc(p.name) + '"' + (f.p === p.name ? ' selected' : '') + '>' + esc(p.name) + ' — ' + p.rate + '%</option>').join('');
-  return '<div class="sheet-wrap" onclick="if(event.target===this)closeForm()"><div class="sheet"><div class="grab"></div>' +
-    '<h3>' + (f.id ? 'تعديل حركة' : 'حركة جديدة') + '</h3>' +
+  const title = f.mode === 'line' ? 'تعديل صنف' : (f.mode === 'group' ? 'تعديل الحركة' : 'حركة جديدة');
+  let h = '<div class="sheet-wrap" onclick="if(event.target===this)closeForm()"><div class="sheet"><div class="grab"></div>' +
+    '<h3>' + title + '</h3>' +
     '<div class="field"><label>التاريخ</label><input id="fDate" type="date" value="' + f.d + '"></div>' +
     '<div class="field"><label>اسم العميل</label><input id="fClient" value="' + esc(f.c) + '" placeholder="اسم المحل أو العميل"></div>' +
-    '<div class="field"><label>اسم المندوب</label><input id="fSp" value="' + esc(f.sp) + '"></div>' +
-    '<div class="field"><label>الصنف</label><select id="fProduct" onchange="calc()">' + opts + '</select></div>' +
-    '<div class="grid2"><div class="field"><label>عدد الكراتين</label><input id="fCartons" type="number" inputmode="decimal" step="0.5" value="' + f.n + '" oninput="calc()"></div>' +
-    '<div class="field"><label>سعر الكرتونة</label><input id="fPrice" type="number" inputmode="decimal" step="0.01" value="' + f.s + '" oninput="calc()"></div></div>' +
-    '<div class="calc"><div>الكميات<b id="cSales">0.00</b></div><div>النسبة<b id="cRate">0%</b></div><div>العمولة<b id="cComm">0.00</b></div></div>' +
-    '<button class="btn primary" onclick="saveTx()">حفظ</button>' +
-    '<div class="btn-row"><button class="btn ghost" onclick="closeForm()">إلغاء</button></div>' +
+    '<div class="field"><label>اسم المندوب</label><input id="fSp" value="' + esc(f.sp) + '"></div>';
+  f.lines.forEach((l, i) => {
+    const opts = products().map(p => '<option value="' + esc(p.name) + '"' + (l.p === p.name ? ' selected' : '') + '>' + esc(p.name) + ' — ' + p.rate + '%</option>').join('');
+    h += '<div class="fline">' +
+      '<div class="fline-h"><span>صنف ' + (i + 1) + '</span>' +
+      (f.lines.length > 1 ? '<button class="link danger" onclick="delLine(' + i + ')">حذف الصنف</button>' : '') + '</div>' +
+      '<div class="field"><label>الصنف</label><select id="lp' + i + '" onchange="recalc()">' + opts + '</select></div>' +
+      '<div class="grid2">' +
+      '<div class="field"><label>عدد الكراتين</label><input id="ln' + i + '" type="number" inputmode="decimal" step="0.5" value="' + l.n + '" oninput="recalc()"></div>' +
+      '<div class="field"><label>سعر الكرتونة</label><input id="ls' + i + '" type="number" inputmode="decimal" step="0.01" value="' + l.s + '" oninput="recalc()"></div>' +
+      '</div>' +
+      '<div class="linecalc"><span>العمولة <span id="lr' + i + '"></span></span><b id="lc' + i + '">0.00</b></div>' +
+      '</div>';
+  });
+  h += '<button class="btn ghost small" onclick="addLine()">＋ صنف تاني لنفس العميل</button>' +
+    '<div class="tot"><div>إجمالي المبيعات<b id="tSales">0.00</b></div><div>إجمالي العمولة<b id="tComm">0.00</b></div></div>' +
+    '<div class="sheet-foot"><button class="btn primary" onclick="saveForm()">حفظ الحركة</button>' +
+    '<div class="btn-row"><button class="btn ghost" onclick="closeForm()">إلغاء</button></div></div>' +
     '</div></div>';
+  return h;
 }
-function calc() {
-  const c = Number((document.getElementById('fCartons') || {}).value) || 0;
-  const p = Number((document.getElementById('fPrice') || {}).value) || 0;
-  const sel = document.getElementById('fProduct');
-  const name = sel ? sel.value : '';
-  const prod = products().find(x => x.name === name);
-  const rate = prod ? prod.rate : 0;
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  set('cSales', money(c * p));
-  set('cRate', rate + '%');
-  set('cComm', money(c * p * rate / 100));
+function collectLines() {
+  if (!FORM) return;
+  FORM.d = (document.getElementById('fDate') || {}).value || FORM.d;
+  FORM.c = (document.getElementById('fClient') || {}).value || '';
+  FORM.sp = (document.getElementById('fSp') || {}).value || '';
+  FORM.lines = FORM.lines.map((l, i) => ({
+    i: l.i,
+    p: (document.getElementById('lp' + i) || {}).value || l.p,
+    n: (document.getElementById('ln' + i) || {}).value || '',
+    s: (document.getElementById('ls' + i) || {}).value || ''
+  }));
+}
+function addLine() {
+  collectLines();
+  FORM.lines.push({ i: '', p: (products()[0] || {}).name || '', n: '', s: '' });
+  render(); recalc();
+}
+function delLine(idx) {
+  collectLines();
+  FORM.lines.splice(idx, 1);
+  if (!FORM.lines.length) FORM.lines.push({ i: '', p: (products()[0] || {}).name || '', n: '', s: '' });
+  render(); recalc();
+}
+function recalc() {
+  if (!FORM) return;
+  let ts = 0, tc = 0;
+  FORM.lines.forEach((l, i) => {
+    const n = Number((document.getElementById('ln' + i) || {}).value) || 0;
+    const s = Number((document.getElementById('ls' + i) || {}).value) || 0;
+    const name = (document.getElementById('lp' + i) || {}).value || l.p;
+    const rate = (products().find(x => x.name === name) || {}).rate || 0;
+    const sales = n * s, comm = sales * rate / 100;
+    ts += sales; tc += comm;
+    const cEl = document.getElementById('lc' + i), rEl = document.getElementById('lr' + i);
+    if (cEl) cEl.textContent = money(comm);
+    if (rEl) rEl.textContent = '· ' + rate + '%';
+  });
+  const a = document.getElementById('tSales'), b = document.getElementById('tComm');
+  if (a) a.textContent = money(ts);
+  if (b) b.textContent = money(tc);
 }
 
 /* ===== actions ===== */
@@ -545,29 +597,53 @@ function setTo(v) { UI.to = v; render(); }
 
 function openForm(id) {
   const t = id ? DB.txs.find(x => x.i === id) : null;
-  FORM = t ? { id: t.i, d: t.d, c: t.c, p: t.p, n: String(t.n), s: String(t.s), sp: t.sp || (me() || {}).name || '' }
-    : { id: '', d: today(), c: '', p: (products()[0] || {}).name || '', n: '', s: '', sp: (me() || {}).name || '' };
-  render(); calc();
-}
-function closeForm() { FORM = null; render(); }
-function saveTx() {
-  const d = document.getElementById('fDate').value || today();
-  const c = document.getElementById('fClient').value.trim();
-  const sp = document.getElementById('fSp').value.trim();
-  const p = document.getElementById('fProduct').value;
-  const n = Number(document.getElementById('fCartons').value) || 0;
-  const s = Number(document.getElementById('fPrice').value) || 0;
-  if (!p) { toast('اختار الصنف'); return; }
-  if (!(n > 0)) { toast('اكتب عدد الكراتين'); return; }
-  if (!(s > 0)) { toast('اكتب سعر الكرتونة'); return; }
-  const rate = (products().find(x => x.name === p) || {}).rate || 0;
-  if (FORM.id) {
-    const t = DB.txs.find(x => x.i === FORM.id);
-    Object.assign(t, { d, c, p, n, s, r: rate, sp: sp || (me() || {}).name });
+  if (t) {
+    FORM = { mode: 'line', d: t.d, c: t.c || '', sp: t.sp || (me() || {}).name || '',
+      lines: [{ i: t.i, p: t.p, n: String(t.n), s: String(t.s) }] };
   } else {
-    DB.txs.push({ i: uid(), u: (me() || {}).id, d, c, p, n, s, r: rate, sp: sp || (me() || {}).name, at: Date.now() });
+    FORM = { mode: 'new', d: today(), c: '', sp: (me() || {}).name || '',
+      lines: [{ i: '', p: (products()[0] || {}).name || '', n: '', s: '' }] };
   }
-  FORM = null; save(); render(); toast('اتحفظت ✓');
+  render(); recalc();
+}
+function openGroupForm(d, c) {
+  const rows = myTx().filter(t => t.d === d && (t.c || '') === (c || ''));
+  FORM = { mode: 'group', d: d, c: c || '', sp: (rows[0] || {}).sp || (me() || {}).name || '',
+    lines: rows.map(t => ({ i: t.i, p: t.p, n: String(t.n), s: String(t.s) })),
+    ids: rows.map(t => t.i) };
+  if (!FORM.lines.length) FORM.lines.push({ i: '', p: (products()[0] || {}).name || '', n: '', s: '' });
+  render(); recalc();
+}
+function openGroupByLine(id) { const t = DB.txs.find(x => x.i === id); if (t) openGroupForm(t.d, t.c || ''); }
+function closeForm() { FORM = null; render(); }
+function saveForm() {
+  collectLines();
+  const d = FORM.d || today();
+  const c = (FORM.c || '').trim();
+  const sp = (FORM.sp || '').trim() || (me() || {}).name;
+  const keep = [];
+  const rows = [];
+  for (const l of FORM.lines) {
+    const n = Number(l.n) || 0, s = Number(l.s) || 0;
+    if (!l.p && !n && !s) continue;
+    if (!(n > 0)) { toast('اكتب عدد الكراتين في صنف ' + (rows.length + 1)); return; }
+    if (!(s > 0)) { toast('اكتب سعر الكرتونة في صنف ' + (rows.length + 1)); return; }
+    const rate = (products().find(x => x.name === l.p) || {}).rate || 0;
+    rows.push({ i: l.i, d, c, p: l.p, n, s, r: rate, sp });
+    if (l.i) keep.push(l.i);
+  }
+  if (!rows.length) { toast('مفيش صنف متسجل'); return; }
+  rows.forEach(r => {
+    const ex = r.i ? DB.txs.find(x => x.i === r.i) : null;
+    if (ex) { Object.assign(ex, { d: r.d, c: r.c, p: r.p, n: r.n, s: r.s, r: r.r, sp: r.sp }); }
+    else { DB.txs.push({ i: uid(), u: (me() || {}).id, d: r.d, c: r.c, p: r.p, n: r.n, s: r.s, r: r.r, sp: r.sp, at: Date.now() }); }
+  });
+  if (FORM.mode === 'group' && Array.isArray(FORM.ids)) {
+    const gone = FORM.ids.filter(id => keep.indexOf(id) < 0);
+    if (gone.length) DB.txs = DB.txs.filter(t => gone.indexOf(t.i) < 0);
+  }
+  FORM = null; save(); render();
+  toast(rows.length > 1 ? 'اتحفظت الحركة (' + rows.length + ' أصناف) ✓' : 'اتحفظت ✓');
 }
 function delTx(id) {
   if (!confirm('تحذف الحركة دي؟')) return;
