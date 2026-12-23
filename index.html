@@ -37,6 +37,9 @@ html{overflow-x:hidden}
 .tot div{font-size:11.5px;color:var(--muted)}
 .tot b{display:block;font-size:17px;color:var(--brand);margin-top:2px}
 .gedit{padding:8px 12px 4px;text-align:left;border-bottom:1px solid var(--line)}
+.det{font-size:12.5px;color:var(--brand2);margin-top:3px;text-decoration:underline;font-weight:600}
+.gsum{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);background:#fbfaf8}
+.gsum b{color:var(--ink);font-size:14px}
 .sheet-foot{padding:8px 0 2px}
 .sheet-wrap.center{align-items:center}
 .dialog{width:100%;max-width:340px;background:#fff;border-radius:20px;padding:18px 16px 14px;margin:0 14px;box-shadow:0 18px 40px rgba(30,12,26,.28)}
@@ -377,26 +380,27 @@ function viewMoves() {
   gs.forEach((g, idx) => {
     const d = parse(g.d);
     const open = UI.open.indexOf(idx) >= 0;
-    const names = g.lines.map(l => l.p).join(' · ');
     h += '<div class="group">' +
       '<button class="group-head" onclick="toggleGroup(' + idx + ')">' +
       '<div class="date-badge"><b>' + d.getDate() + '</b><span>' + MONTHS[d.getMonth()].slice(0, 4) + '</span></div>' +
       '<div class="tx-main"><div class="client">' + esc(g.c) + '</div>' +
-      '<div class="meta">' + esc(names) + ' · ' + qty(g.cartons) + ' كرتونة</div></div>' +
-      '<div class="tx-amount"><div class="comm">' + money(g.comm) + '</div><div class="sales">' + money(g.sales) + ' ج.م</div></div>' +
+      '<div class="det">' + (open ? 'إخفاء' : 'تفاصيل') + '</div></div>' +
+      '<div class="tx-amount"><div class="comm">' + money(g.comm) + '</div></div>' +
       '<span class="chev">' + (open ? '▲' : '▼') + '</span>' +
       '</button>';
     if (open) {
       h += '<div class="group-lines">';
-      if (!readOnly()) h += '<div class="gedit"><button class="link" onclick="event.stopPropagation();openGroupByLine(\'' + g.lines[0].i + '\')">تعديل الحركة كلها (' + g.lines.length + ' أصناف)</button></div>';
+      if (!readOnly()) h += '<div class="gedit"><button class="link" onclick="event.stopPropagation();openGroupByLine(\'' + g.lines[0].i + '\')">تعديل الحركة كلها' + (g.lines.length > 1 ? ' (' + g.lines.length + ' أصناف)' : '') + '</button></div>';
       g.lines.forEach(t => {
         h += '<div class="line"><div class="nm"><b>' + esc(t.p) + '</b>' +
-          '<span>' + qty(t.n) + ' كرتونة × ' + money(t.s) + ' · ' + t.r + '%' + (t.sp ? ' · ' + esc(t.sp) : '') + '</span></div>' +
+          '<span>' + qty(t.n) + ' كرتونة × ' + money(t.s) + ' ج.م · نسبة ' + t.r + '%' + (t.sp ? ' · ' + esc(t.sp) : '') + '</span></div>' +
           '<div class="amt">' + money(commOf(t)) + '</div>' +
           (readOnly() ? '' : '<button class="link" onclick="event.stopPropagation();openForm(\'' + t.i + '\')">تعديل</button>' +
             '<button class="link danger" onclick="event.stopPropagation();delTx(\'' + t.i + '\')">حذف</button>') +
           '</div>';
       });
+      h += '<div class="gsum"><span>إجمالي المبيعات</span><b>' + money(g.sales) + ' ج.م</b></div>';
+      h += '<div class="gsum"><span>عدد الكراتين</span><b>' + qty(g.cartons) + '</b></div>';
       h += '</div>';
     }
     h += '</div>';
@@ -671,7 +675,7 @@ function saveForm() {
     const gone = FORM.ids.filter(id => keep.indexOf(id) < 0);
     if (gone.length) DB.txs = DB.txs.filter(t => gone.indexOf(t.i) < 0);
   }
-  FORM = null; save(); render();
+  FORM = null; UI.open = []; save(); render();
   toast(rows.length > 1 ? 'اتحفظت الحركة (' + rows.length + ' أصناف) ✓' : 'اتحفظت ✓');
 }
 function delTx(id) {
