@@ -44,7 +44,7 @@ html{overflow-x:hidden}
 .sheet-wrap.center{align-items:center}
 .dialog{width:100%;max-width:340px;background:#fff;border-radius:20px;padding:18px 16px 14px;margin:0 14px;box-shadow:0 18px 40px rgba(30,12,26,.28)}
 .dialog h3{margin:0 0 8px;font-size:17px}
-.dialog .dtext{margin:0 0 12px;font-size:14.5px;line-height:1.6;color:var(--ink)}
+.dialog .dtext{margin:0 0 12px;font-size:14.5px;line-height:1.6;color:var(--ink);white-space:pre-line}
 .btn.danger{background:linear-gradient(135deg,#c62f22,#a51c12);color:#fff;box-shadow:0 8px 18px rgba(165,28,18,.22)}
 header{
   position:sticky;top:0;z-index:20;
@@ -179,7 +179,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const newSalt = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 let DB = { accounts: [], products: SEED.slice(), txs: [], session: '', gh: { token: '', user: '', repo: 'commission-data', path: 'commission-data.json' } };
-let UI = { open: [], tab: 'moves', view: 'list', fProd: '', fClient: '', fDay: '', fMonth: '', mode: 'month', day: today(), month: thisMonth(), from: thisMonth() + '-01', to: today(), viewUser: '', msg: '', auth: '', cloud: false };
+let UI = { open: [], tab: 'moves', view: 'list', fProd: '', fClient: '', fDay: '', fMonth: '', mode: 'month', day: today(), month: thisMonth(), from: thisMonth() + '-01', to: today(), viewUser: '', msg: '', auth: '', cloud: false, conflict: false, syncMsg: '' };
 let FORM = null;
 let DIALOG = null;
 
@@ -192,13 +192,31 @@ function load() {
       DB.products = Array.isArray(d.products) && d.products.length ? d.products : SEED.slice();
       DB.txs = Array.isArray(d.txs) ? d.txs : [];
       DB.session = d.session || '';
-      DB.gh = Object.assign(DB.gh, d.gh || {});
+      const g = Object.assign({}, d.gh || {});
+      delete g.token;
+      DB.gh = Object.assign(DB.gh, g);
+      DB.gh.token = '';
     }
   } catch (e) {}
 }
+/* المفتاح مش بيتخزن على الجهاز: بيتشال قبل أي كتابة في localStorage */
+function storeLocal() {
+  try {
+    const out = Object.assign({}, DB, { gh: { user: DB.gh.user || '', repo: DB.gh.repo || '', path: DB.gh.path || '', baseStamp: DB.gh.baseStamp || '' } });
+    localStorage.setItem(KEY, JSON.stringify(out));
+  } catch (e) { toast('مساحة التخزين على الجهاز مليانة'); }
+}
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('مساحة التخزين على الجهاز مليانة'); }
+  storeLocal();
   queuePush();
+}
+const TOK = 'cm-tok';
+function setToken(t) {
+  DB.gh.token = t || '';
+  try { if (t) sessionStorage.setItem(TOK, t); else sessionStorage.removeItem(TOK); } catch (e) {}
+}
+function sessionToken() {
+  try { return sessionStorage.getItem(TOK) || ''; } catch (e) { return ''; }
 }
 const me = () => DB.accounts.find(a => a.id === DB.session) || null;
 const isAdmin = () => (me() || {}).role === 'admin';
@@ -216,7 +234,7 @@ async function hashPass(p, salt) {
 function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); }
 
 /* ===== optional cloud copy ===== */
-let pushTimer = null, pushed = '';
+let pushTimer = null, pushed = '', pushedStamp = '';
 const ghHeaders = () => ({ Authorization: 'Bearer ' + DB.gh.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' });
 const ghApi = () => 'https://api.github.com/repos/' + DB.gh.user + '/' + DB.gh.repo + '/contents/' + (DB.gh.path || 'commission-data.json');
 const b64 = s => btoa(unescape(encodeURIComponent(s)));
@@ -225,49 +243,78 @@ function payload() { return JSON.stringify({ app: 'commissions', version: 4, upd
 function queuePush() {
   if (!DB.gh.token) return;
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => { pushGitHub(); }, 2500);
+  pushTimer = setTimeout(() => { pushGitHub(false); }, 2500);
 }
-async function pushGitHub() {
+async function repoInfo() {
+  const r = await fetch('https://api.github.com/repos/' + DB.gh.user + '/' + DB.gh.repo, { headers: ghHeaders() });
+  if (r.status === 404) return null;
+  if (r.status === 401 || r.status === 403) throw new Error('المفتاح مرفوض (' + r.status + ')');
+  if (!r.ok) throw new Error('الحساب: ' + r.status);
+  return await r.json();
+}
+/* قاعدة أساسية: مفيش كتابة على مساحة مفتوحة للكل */
+async function pushGitHub(force) {
   if (!DB.gh.token) return;
+  const where = (DB.gh.user || '؟') + '/' + (DB.gh.repo || '؟');
   try {
-    let sha = '';
-    let res = await fetch(ghApi(), { headers: ghHeaders() });
-    if (res.status === 404) {
-      const repo = await fetch('https://api.github.com/repos/' + DB.gh.user + '/' + DB.gh.repo, { headers: ghHeaders() });
-      if (repo.status === 404) {
-        const c = await fetch('https://api.github.com/user/repos', { method: 'POST', headers: ghHeaders(), body: JSON.stringify({ name: DB.gh.repo, private: true, description: 'بيانات عمولاتي' }) });
-        if (!c.ok && c.status !== 422) throw new Error('المساحة: ' + c.status);
-      }
-      res = await fetch(ghApi(), { headers: ghHeaders() });
+    let info = await repoInfo();
+    if (!info) {
+      const c = await fetch('https://api.github.com/user/repos', { method: 'POST', headers: ghHeaders(), body: JSON.stringify({ name: DB.gh.repo, private: true, description: 'نسخة بيانات العمولات' }) });
+      if (!c.ok && c.status !== 422) throw new Error('المساحة: ' + c.status);
+      info = await repoInfo();
     }
-    if (res.ok) { const cur = await res.json(); sha = cur.sha || ''; }
+    if (!info) throw new Error('المساحة مش موجودة');
+    if (info.private !== true) {
+      UI.conflict = false;
+      UI.syncMsg = 'مش هرفع: ' + where + ' مساحة مفتوحة للكل. البيانات دي فيها عملاء ومبيعات وحسابات، فلازم تتخزن في مساحة خاصة. غيّر المساحة لمساحة خاصة الأول.';
+      if (UI.tab === 'settings') render();
+      return;
+    }
+    let sha = '', remote = null;
+    let res = await fetch(ghApi(), { headers: ghHeaders() });
+    if (res.ok) { const cur = await res.json(); sha = cur.sha || ''; try { remote = JSON.parse(unb64(cur.content)); } catch (e) { remote = null; } }
     else if (res.status === 401 || res.status === 403) throw new Error('المفتاح مرفوض (' + res.status + ')');
     else if (res.status !== 404) throw new Error('القراءة: ' + res.status);
-    const body = { message: 'تحديث العمولات ' + new Date().toISOString().slice(0, 16), content: b64(payload()) };
+    const seen = pushedStamp || DB.gh.baseStamp || '';
+    if (remote && !force && String(remote.updatedAt || '') !== String(seen)) {
+      UI.conflict = true;
+      UI.syncMsg = 'النسخة على السحابة اتغيرت من مكان تاني (' + ((remote.txs || []).length) + ' حركة). مش هرفع فوقيها من غير ما تقول. اختار: تحميل من السحابة ولا رفع نسخة الجهاز.';
+      if (UI.tab === 'settings') render();
+      return;
+    }
+    const p = payload(), stamp = JSON.parse(p).updatedAt;
+    const body = { message: 'تحديث العمولات ' + stamp.slice(0, 16), content: b64(p) };
     if (sha) body.sha = sha;
     const put = await fetch(ghApi(), { method: 'PUT', headers: ghHeaders(), body: JSON.stringify(body) });
     if (!put.ok) throw new Error('الرفع: ' + put.status);
-    pushed = payload();
+    pushed = p; pushedStamp = stamp; DB.gh.baseStamp = stamp; UI.conflict = false;
+    storeLocal();
     UI.syncMsg = 'محفوظ على السحابة · ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
     UI.syncMsg = 'فشل الرفع: ' + e.message + ' — البيانات محفوظة على الجهاز';
   }
   if (UI.tab === 'settings') render();
 }
+/* التحميل من السحابة استبدال واضح ومؤكد، ومش بيدمج */
 async function pullGitHub() {
-  if (!DB.gh.token) { toast('محتاج مفتاح الحساب'); return; }
+  if (!DB.gh.token) { toast('محتاج المفتاح'); return; }
   try {
     const res = await fetch(ghApi(), { headers: ghHeaders() });
     if (res.status === 404) { toast('مفيش نسخة على السحابة لسه'); return; }
+    if (res.status === 401 || res.status === 403) throw new Error('المفتاح مرفوض (' + res.status + ')');
     if (!res.ok) throw new Error(String(res.status));
     const cur = await res.json();
     const d = JSON.parse(unb64(cur.content));
     if (!Array.isArray(d.txs) || !Array.isArray(d.products)) throw new Error('ملف غير صالح');
-    DB.products = d.products;
-    if (Array.isArray(d.accounts) && d.accounts.length) DB.accounts = d.accounts;
-    DB.txs = d.txs;
-    save(); render();
-    toast('اتحمّلت ' + d.txs.length + ' حركة');
+    const cloudAcc = Array.isArray(d.accounts) ? d.accounts.length : 0;
+    askDialog('النسخة على السحابة فيها: ' + d.txs.length + ' حركة، ' + cloudAcc + ' حساب، ' + d.products.length + ' صنف.\nعلى الجهاز دلوقتي: ' + DB.txs.length + ' حركة، ' + DB.accounts.length + ' حساب.\n\nلو كملت، اللي على الجهاز هيتمسح ويتحل محله اللي في السحابة. مفيش دمج.', () => {
+      DB.products = d.products;
+      if (Array.isArray(d.accounts) && d.accounts.length) DB.accounts = d.accounts;
+      DB.txs = d.txs;
+      if (!DB.accounts.some(a => a.id === DB.session)) DB.session = (DB.accounts[0] || {}).id || '';
+      DB.gh.baseStamp = d.updatedAt || ''; pushedStamp = ''; pushed = ''; UI.conflict = false; UI.syncMsg = 'اتحمّلت من السحابة · ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      save(); render(); toast('اترجعت ' + d.txs.length + ' حركة من السحابة');
+    }, { title: 'تحميل من السحابة', ok: 'استبدل البيانات', danger: true });
   } catch (e) { toast('التحميل فشل: ' + e.message); }
 }
 
@@ -479,25 +526,32 @@ function viewSettings() {
   h += '<div class="pad"><button class="btn ghost small" onclick="addProduct()" style="width:100%">+ صنف جديد</button></div></div>' +
     '<p class="note">العمولة = عدد الكراتين × سعر الكرتونة × نسبة الصنف.</p>';
 
-  h += '<div class="sec-title"><h2>النسخة الاحتياطية</h2></div><div class="card pad">' +
+  h += '<div class="sec-title"><h2>نسخة احتياطية</h2><span class="hint">مهمة</span></div><div class="card pad">' +
+    '<p class="note" style="margin-top:0">دي نسخة من كل شغلك. نزّلها من وقت للتاني واحفظها برّه التليفون كمان (درايف أو إيميل لنفسك)، عشان لو التليفون ضاع أو اتمسح تقدر ترجع كل حاجة.</p>' +
     '<button class="btn primary" onclick="downloadBackup()">تنزيل نسخة احتياطية (JSON)</button>' +
+    '<p class="note">الملف فيه أسماء عملائك ومبيعاتك وحسابات فريقك. خليه خاص ومتبعتوش لحد.</p>' +
     '<div class="btn-row"><button class="btn ghost" onclick="exportCSV()">تصدير الحركات CSV</button>' +
     '<button class="btn ghost" onclick="document.getElementById(\'restoreFile\').click()">استرجاع من ملف</button></div>' +
     '<input type="file" id="restoreFile" accept="application/json,.json" class="hidden" onchange="restoreFile(this)">' +
-    '<p class="note">الملف بيتنزل على تليفونك. احتفظ بيه على جيميل درايف.</p></div>';
+    '<p class="note">الاسترجاع بيستبدل اللي على الجهاز، وبيوريك الأول إيه اللي هيتغير قبل ما تأكد.</p></div>';
 
   if (!UI.cloud) {
     h += '<p class="note" style="text-align:center;margin:20px 0 6px"><button class="link" onclick="setCloud(true)">نسخة على السحابة (اختياري)</button></p>';
   } else {
+    const hasTok = !!DB.gh.token;
     h += '<div class="sec-title"><h2>نسخة على السحابة (اختياري)</h2><span class="hint"><button class="link" onclick="setCloud(false)">إخفاء</button></span></div><div class="card pad">' +
-      '<p class="note" style="margin-top:0">لو حطيت مفتاح الحساب، كل تعديل بيترفع لوحده على نسخة خاصة في حسابك، وبكده تقدر ترجع بياناتك على أي تليفون.</p>' +
+      '<p class="note" style="margin-top:0">' + (hasTok ? 'المفتاح شغّال في الجلسة دي بس. لو قفلت التطبيق هتحتاج تحطه تاني.' : 'لو حبيت، حط مفتاح حسابك عشان يترفع نسخة خاصة من بياناتك وتقدر ترجعها على تليفون تاني. التطبيق شغّال عادي من غيره.') + '</p>' +
       '<div class="grid2"><div class="field"><label>الحساب</label><input id="ghUser" dir="ltr" value="' + esc(DB.gh.user || '') + '"></div>' +
       '<div class="field"><label>المساحة</label><input id="ghRepo" dir="ltr" value="' + esc(DB.gh.repo || '') + '"></div></div>' +
       '<div class="field"><label>الملف</label><input id="ghPath" dir="ltr" value="' + esc(DB.gh.path || 'commission-data.json') + '"></div>' +
-      '<div class="field"><label>المفتاح</label><input id="ghToken" type="password" dir="ltr" value="' + esc(DB.gh.token || '') + '"></div>' +
+      '<div class="field"><label>المفتاح</label><input id="ghToken" type="password" dir="ltr" autocomplete="off" value="" placeholder="' + (hasTok ? 'محفوظ للجلسة دي' : 'الصق المفتاح هنا') + '"></div>' +
+      '<p class="note">المفتاح بيتحفظ للجلسة بس ومش بيتخزن على الجهاز، ولو قفلت التطبيق هتحتاجه تاني.</p>' +
+      '<p class="note">المساحة لازم تكون خاصة. لو كانت مفتوحة للكل، التطبيق مش هيرفع عليها بياناتك.</p>' +
       '<div class="btn-row"><button class="btn primary" onclick="saveGh()">حفظ ورفع الآن</button>' +
       '<button class="btn ghost" onclick="pullGitHub()">تحميل من السحابة</button></div>' +
-      '<p class="note">' + (DB.gh.token ? (UI.syncMsg || 'الرفع شغال') : 'الرفع مقفول. التطبيق شغال عادي من غيره.') + '</p></div>';
+      (UI.conflict ? '<button class="btn danger small" onclick="forcePush()" style="width:100%;margin-top:8px">ارفع نسخة الجهاز (تستبدل اللي على السحابة)</button>' : '') +
+      (hasTok ? '<button class="btn ghost small" onclick="clearToken()" style="width:100%;margin-top:8px">مسح المفتاح من الجلسة</button>' : '') +
+      '<p class="note" style="' + (UI.conflict ? 'color:#b42318;font-weight:700' : '') + '">' + esc(UI.syncMsg || (hasTok ? 'الرفع شغّال' : 'الرفع مقفول. التطبيق شغّال عادي من غيره.')) + '</p></div>';
   }
   return h;
 }
@@ -749,10 +803,22 @@ function renameProd(id, v) { DB.products = DB.products.map(p => p.id === id ? Ob
 function setRate(id, v) { const r = Number(v); if (!(r >= 0)) return; DB.products = DB.products.map(p => p.id === id ? Object.assign({}, p, { rate: r }) : p); save(); toast('النسبة اتحفظت'); }
 function delProduct(id) { askDialog('هيتم حذف الصنف من القائمة. الحركات القديمة هتفضل زي ما هي.', () => { DB.products = DB.products.filter(p => p.id !== id); save(); render(); toast('اتحذف الصنف'); }, { title: 'حذف صنف', ok: 'احذف', danger: true }); }
 function saveGh() {
-  DB.gh = { user: document.getElementById('ghUser').value.trim(), repo: document.getElementById('ghRepo').value.trim(), path: document.getElementById('ghPath').value.trim() || 'commission-data.json', token: document.getElementById('ghToken').value.trim() };
-  save(); render();
-  if (DB.gh.token) { toast('بيتم الرفع…'); pushGitHub(); } else { toast('الرفع مقفول'); }
+  const u = (document.getElementById('ghUser').value || '').trim();
+  const r = (document.getElementById('ghRepo').value || '').trim();
+  const p = (document.getElementById('ghPath').value || '').trim() || 'commission-data.json';
+  const t = (document.getElementById('ghToken').value || '').trim();
+  if (!u || !r) { toast('اكتب اسم الحساب واسم المساحة'); return; }
+  DB.gh.user = u; DB.gh.repo = r; DB.gh.path = p;
+  if (t) setToken(t);
+  UI.conflict = false;
+  if (!DB.gh.token) { storeLocal(); render(); toast('الرفع مقفول. التطبيق شغال عادي من غيره'); return; }
+  storeLocal(); render();
+  clearTimeout(pushTimer);
+  toast('بيتم التحقق من المساحة والرفع…');
+  pushGitHub(false);
 }
+function clearToken() { setToken(''); UI.conflict = false; UI.syncMsg = ''; storeLocal(); render(); toast('المفتاح اتمسح من الجلسة'); }
+function forcePush() { UI.conflict = false; UI.syncMsg = ''; render(); toast('بيتم الرفع…'); pushGitHub(true); }
 function downloadBackup() {
   const blob = new Blob([payload()], { type: 'application/json' });
   const a = document.createElement('a');
@@ -776,12 +842,12 @@ function restoreFile(input) {
     try {
       const d = JSON.parse(rd.result);
       if (!Array.isArray(d.txs) || !Array.isArray(d.products)) throw new Error('bad');
-      askDialog('هيتم استبدال البيانات الحالية بـ ' + d.txs.length + ' حركة من الملف. تكمل؟', () => {
+      askDialog('الملف فيه: ' + d.txs.length + ' حركة، ' + (Array.isArray(d.accounts) ? d.accounts.length : 0) + ' حساب، ' + d.products.length + ' صنف.\nعلى الجهاز دلوقتي: ' + DB.txs.length + ' حركة، ' + DB.accounts.length + ' حساب.\n\nلو كملت، اللي على الجهاز هيتمسح ويتحل محله اللي في الملف. مفيش دمج.', () => {
         DB.products = d.products; DB.txs = d.txs;
         if (Array.isArray(d.accounts) && d.accounts.length) DB.accounts = d.accounts;
         if (!DB.accounts.some(a => a.id === DB.session)) DB.session = (DB.accounts[0] || {}).id || '';
         save(); render(); toast('اترجعت البيانات');
-      }, { title: 'استرجاع نسخة', ok: 'استرجع' });
+      }, { title: 'استرجاع من ملف', ok: 'استبدل البيانات', danger: true });
     } catch (e) { toast('الملف مش صالح'); }
   };
   rd.readAsText(f); input.value = '';
@@ -789,6 +855,8 @@ function restoreFile(input) {
 
 /* ===== boot ===== */
 load();
+DB.gh.token = sessionToken();
+storeLocal();
 render();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
