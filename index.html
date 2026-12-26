@@ -320,7 +320,7 @@ async function pullGitHub() {
 
 /* ===== helpers ===== */
 const effId = () => (isAdmin() && UI.viewUser ? UI.viewUser : (me() || {}).id || '');
-const myTx = () => DB.txs.filter(t => t.u === effId());
+const myTx = () => DB.txs.filter(t => t.u === effId() || (!t.u && effId() === (me() || {}).id));
 const products = () => DB.products;
 const readOnly = () => effId() !== (me() || {}).id;
 function range() {
@@ -843,7 +843,7 @@ function restoreFile(input) {
       const d = JSON.parse(rd.result);
       if (!Array.isArray(d.txs) || !Array.isArray(d.products)) throw new Error('bad');
       askDialog('الملف فيه: ' + d.txs.length + ' حركة، ' + (Array.isArray(d.accounts) ? d.accounts.length : 0) + ' حساب، ' + d.products.length + ' صنف.\nعلى الجهاز دلوقتي: ' + DB.txs.length + ' حركة، ' + DB.accounts.length + ' حساب.\n\nلو كملت، اللي على الجهاز هيتمسح ويتحل محله اللي في الملف. مفيش دمج.', () => {
-        DB.products = d.products; DB.txs = d.txs;
+        DB.products = d.products; DB.txs = d.txs.map(t => (t.u ? t : Object.assign({}, t, { u: DB.session || '' })));
         if (Array.isArray(d.accounts) && d.accounts.length) DB.accounts = d.accounts;
         if (!DB.accounts.some(a => a.id === DB.session)) DB.session = (DB.accounts[0] || {}).id || '';
         save(); render(); toast('اترجعت البيانات');
